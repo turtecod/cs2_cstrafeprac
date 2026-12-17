@@ -5,9 +5,7 @@ import type { CounterStrafeTimingSummary, StatsBucketSummary, StatsSummary } fro
 import type { ShotTransition, TransitionType } from "../core/strafeTracker";
 import type { PracticeMode } from "../game/botManager";
 import { formatSpeedGraph, formatTimingHistogram } from "./practiceGraphs";
-
-// point_worldtext stores its message in a 512-byte, NUL-terminated field.
-const WORLD_TEXT_BYTES = 511;
+import { WORLD_TEXT_BYTES, worldTextByteLength } from "./worldText";
 
 const GRADE_TEXT: Record<ShotGrade, string> = {
   PERFECT_STOP: "PERFECT STOP",
@@ -234,14 +232,7 @@ function worldText(lines: string[]): string {
   const visible: string[] = [];
   let bytes = 0;
   for (const line of lines) {
-    let lineBytes = visible.length === 0 ? 0 : 1;
-    for (const character of line) {
-      const point = character.codePointAt(0) ?? 0;
-      if (point <= 0x7f) lineBytes++;
-      else if (point <= 0x7ff) lineBytes += 2;
-      else if (point <= 0xffff) lineBytes += 3;
-      else lineBytes += 4;
-    }
+    const lineBytes = worldTextByteLength(line) + (visible.length === 0 ? 0 : 1);
     if (bytes + lineBytes > WORLD_TEXT_BYTES) break;
     bytes += lineBytes;
     visible.push(line);
