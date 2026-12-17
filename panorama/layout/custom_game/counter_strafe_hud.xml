@@ -36,8 +36,11 @@
             </Panel>
             <Label id="HitText" class="Hit" text="{s:hit_text}" hittest="false" />
 
-            <Panel id="DetailsPanel" class="Details is-hidden" hittest="false">
+            <Panel id="AdvancedPanel" class="Advanced is-hidden" hittest="false">
                 <Label id="SessionText" class="Session" text="{s:session_text}" hittest="false" />
+            </Panel>
+
+            <Panel id="DetailsPanel" class="Details is-hidden" hittest="false">
                 <Panel class="PracticeModes" hittest="false">
                     <Button id="ModeStatic" class="ModeButton">
                         <Label text="STATIC" hittest="false" />
@@ -52,8 +55,29 @@
                         <Label text="CLOSE" hittest="false" />
                     </Button>
                 </Panel>
+                <Panel class="SettingRow" hittest="false">
+                    <Label class="SettingLabel" text="Pin advanced stats" hittest="false" />
+                    <Button id="ToggleAdvanced" class="SettingButton SettingToggle">
+                        <Label id="AdvancedSetting" text="{s:advanced_setting}" hittest="false" />
+                    </Button>
+                </Panel>
+                <Panel class="SettingRow" hittest="false">
+                    <Label class="SettingLabel" text="Recent attempts" hittest="false" />
+                    <Panel class="HistoryOptions" hittest="false">
+                        <Label id="HistorySetting" class="SettingValue" text="{s:history_setting}" hittest="false" />
+                        <Button id="History5" class="SettingButton">
+                            <Label text="5" hittest="false" />
+                        </Button>
+                        <Button id="History10" class="SettingButton">
+                            <Label text="10" hittest="false" />
+                        </Button>
+                        <Button id="History30" class="SettingButton">
+                            <Label text="30" hittest="false" />
+                        </Button>
+                    </Panel>
+                </Panel>
             </Panel>
-            <Label class="ControlsHint" text="!hud   ·   Details / mouse" hittest="false" />
+            <Label class="ControlsHint" text="!hud   ·   Settings / mouse" hittest="false" />
         </Panel>
     </Panel>
 </root>

@@ -1,8 +1,13 @@
 import { Console, CustomHudLayout, Entities, type Entity } from "cs_script/point_script";
+import type { SpeedTrace } from "../core/practiceHistory";
 import type { ShotGrade, ShotResult } from "../core/shotAnalyzer";
-import type { StatsBucketSummary, StatsSummary } from "../core/statsManager";
+import type { CounterStrafeTimingSummary, StatsBucketSummary, StatsSummary } from "../core/statsManager";
 import type { ShotTransition, TransitionType } from "../core/strafeTracker";
 import type { PracticeMode } from "../game/botManager";
+import { formatSpeedGraph, formatTimingHistogram } from "./practiceGraphs";
+
+// point_worldtext stores its message in a 512-byte, NUL-terminated field.
+const WORLD_TEXT_BYTES = 511;
 
 const GRADE_TEXT: Record<ShotGrade, string> = {
   PERFECT_STOP: "PERFECT STOP",
@@ -36,6 +41,7 @@ export class HudController {
   private readonly entities = new Map<string, Entity>();
   private readonly missing = new Set<string>();
   private readonly playerValues = new Map<number, Map<string, string | boolean>>();
+  private readonly graphMessages = new Map<string, string>();
 
   refreshEntities(): void {
     for (const slot of this.playerValues.keys()) this.activeLayout?.ResetForPlayer(slot);
@@ -43,7 +49,10 @@ export class HudController {
     const entity = this.find("cs_practice_hud");
     this.layout = entity instanceof CustomHudLayout ? entity : undefined;
     this.playerValues.clear();
-    for (const name of ["wt_feedback", "wt_stats", "snd_perfect", "snd_fail"]) this.find(name);
+    this.graphMessages.clear();
+    for (const name of ["wt_feedback", "wt_stats", "wt_timing_histogram", "wt_speed_graph", "snd_perfect", "snd_fail"]) {
+      this.find(name);
+    }
   }
 
   owns(layout: CustomHudLayout): boolean {
@@ -70,18 +79,21 @@ export class HudController {
   renderSession(
     slot: number,
     mode: PracticeMode,
-    details: boolean,
+    { details, advancedEnabled, historyLimit }: { details: boolean; advancedEnabled: boolean; historyLimit: number },
     stats: StatsSummary,
     latest: ShotFeedback | null,
     notice: string,
   ): void {
     this.label(slot, "ModeText", "mode_text", mode.replaceAll("_", " "));
     this.toggle(slot, "DetailsPanel", "is-hidden", !details);
+    this.toggle(slot, "AdvancedPanel", "is-hidden", !(details || advancedEnabled));
+    this.label(slot, "AdvancedSetting", "advanced_setting", advancedEnabled ? "ON" : "OFF");
+    this.label(slot, "HistorySetting", "history_setting", String(historyLimit));
     const hud = this.activeLayout;
     if (hud && this.changed(slot, "capture", details)) hud.SetInputCaptureEnabled(slot, details);
     this.label(slot, "DirectionAToD", "a_to_d_text", directionText("A→D", stats.directions["A->D"]));
     this.label(slot, "DirectionDToA", "d_to_a_text", directionText("D→A", stats.directions["D->A"]));
-    this.label(slot, "SessionText", "session_text", sessionText(stats));
+    this.label(slot, "SessionText", "session_text", sessionLines(stats).join("\n"));
 
     this.label(slot, "GradeText", "grade_text", latest ? gradeText(latest.shot) : "READY");
     this.select(slot, "GradeText", latest ? GRADE_CLASS[latest.shot.grade] : "");
@@ -107,10 +119,23 @@ export class HudController {
   }
 
   publishStats(playerName: string, stats: StatsSummary): void {
-    const text = [playerName, sessionText(stats),
+    const lines = [playerName, ...sessionLines(stats),
       directionText("A→D", stats.directions["A->D"]),
-      directionText("D→A", stats.directions["D->A"])].join("\n");
-    this.entity("wt_stats")?.FireInput({ input: "SetMessage", value: text });
+      directionText("D→A", stats.directions["D->A"])];
+    this.entity("wt_stats")?.FireInput({ input: "SetMessage", value: worldText(lines) });
+  }
+
+  publishGraphs(attempts: readonly number[], historyLimit: number, trace: SpeedTrace | null): void {
+    const histogram = this.entity("wt_timing_histogram");
+    if (histogram) this.publishGraph(histogram, "wt_timing_histogram", formatTimingHistogram(attempts, historyLimit));
+    const speed = this.entity("wt_speed_graph");
+    if (speed) this.publishGraph(speed, "wt_speed_graph", formatSpeedGraph(trace));
+  }
+
+  private publishGraph(entity: Entity, name: string, message: string): void {
+    if (message === this.graphMessages.get(name)) return;
+    entity.FireInput({ input: "SetMessage", value: message });
+    this.graphMessages.set(name, message);
   }
 
   private get activeLayout(): CustomHudLayout | undefined {
@@ -184,16 +209,49 @@ function directionText(direction: string, stats: StatsBucketSummary): string {
   return `${direction}  ${percent(stats.successRate)} · ${stats.avgSpeed2D.toFixed(1)} u/s · U ${ms(stats.avgUnderlapMs)} / O ${ms(stats.avgOverlapMs)}`;
 }
 
-function sessionText(stats: StatsSummary): string {
-  const { overall, recentAvgSpeed2D, validHits } = stats;
+function sessionLines(stats: StatsSummary): string[] {
+  const { overall, recentAvgSpeed2D, validHits, validCounterStrafes, hitCounterStrafes } = stats;
   const { gradePercent, patternPercent } = overall;
+  const { perfectCount, underlap, overlap } = validCounterStrafes;
+  const validCount = perfectCount + underlap.count + overlap.count;
+  const hitCount = hitCounterStrafes.perfectCount + hitCounterStrafes.underlap.count + hitCounterStrafes.overlap.count;
   return [
     `${overall.shots} shots · ${percent(overall.successRate)} stopped · ${validHits} valid heads`,
+    `All attempts  P ${percent(patternPercent.PERFECT)} · U ${percent(patternPercent.UNDERLAP)} (${ms(overall.avgUnderlapMs)}) · O ${percent(patternPercent.OVERLAP)} (${ms(overall.avgOverlapMs)}) · C ${percent(patternPercent.COASTING)}`,
+    `Valid C-strafe  ${validCount} · Perfect ${perfectCount}`,
+    timingText("Underlap", underlap),
+    timingText("Overlap", overlap),
+    `Hit C-strafe  ${hitCount} · Perfect ${hitCounterStrafes.perfectCount}`,
+    timingText("Hit Underlap", hitCounterStrafes.underlap),
+    timingText("Hit Overlap", hitCounterStrafes.overlap),
     `Stop ${percent(gradePercent.PERFECT_STOP)} / Good ${percent(gradePercent.GOOD_STOP)} / Moving ${percent(gradePercent.FAIL_MOVING)} / Air ${percent(gradePercent.FAIL_AIRBORNE)}`,
-    `P ${percent(patternPercent.PERFECT)} · U ${percent(patternPercent.UNDERLAP)} (${ms(overall.avgUnderlapMs)}) · O ${percent(patternPercent.OVERLAP)} (${ms(overall.avgOverlapMs)}) · C ${percent(patternPercent.COASTING)}`,
     `Last 10  ${recentAvgSpeed2D.toFixed(1)} u/s · To shot ${ms(overall.avgTimeToShotMs)}`,
     `Streak ${overall.currentStreak}/${overall.bestStreak} · Aborted ${overall.abortedOverlaps}`,
-  ].join("\n");
+  ];
+}
+
+function worldText(lines: string[]): string {
+  const visible: string[] = [];
+  let bytes = 0;
+  for (const line of lines) {
+    let lineBytes = visible.length === 0 ? 0 : 1;
+    for (const character of line) {
+      const point = character.codePointAt(0) ?? 0;
+      if (point <= 0x7f) lineBytes++;
+      else if (point <= 0x7ff) lineBytes += 2;
+      else if (point <= 0xffff) lineBytes += 3;
+      else lineBytes += 4;
+    }
+    if (bytes + lineBytes > WORLD_TEXT_BYTES) break;
+    bytes += lineBytes;
+    visible.push(line);
+  }
+  return visible.join("\n");
+}
+
+function timingText(label: string, { count, avgTicks, avgMs }: CounterStrafeTimingSummary): string {
+  const value = avgTicks === null || avgMs === null ? "—" : `${signed(avgMs, 1)} ms (${signed(avgTicks, 1)} t)`;
+  return `${label}  ${count} · avg ${value}`;
 }
 
 function percent(value: number): string {
@@ -204,8 +262,9 @@ function ms(value: number | null): string {
   return value === null ? "—" : `${signed(Math.round(value))}ms`;
 }
 
-function signed(value: number): string {
-  return value > 0 ? `+${value}` : String(value);
+function signed(value: number, digits?: number): string {
+  const magnitude = digits === undefined ? String(value) : value.toFixed(digits);
+  return value > 0 ? `+${magnitude}` : magnitude;
 }
 
 function gaugeClass(speed: number): string {

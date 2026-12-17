@@ -9,9 +9,10 @@ import {
   type CSWeaponBase,
 } from "cs_script/point_script";
 import { getAccuracyThreshold } from "./config/weapons";
+import { DEFAULT_HISTORY_LIMIT, MAX_HISTORY_LIMIT, PracticeHistory, type PracticeHistorySnapshot } from "./core/practiceHistory";
 import { analyzeShot, isSuccessfulShot, type ShotResult } from "./core/shotAnalyzer";
 import { StatsManager, type StatsSnapshot } from "./core/statsManager";
-import { StrafeTracker, TICK_MS, type StrafeTrackerSnapshot } from "./core/strafeTracker";
+import { StrafeTracker, TICK_MS, type ShotTransition, type StrafeTrackerSnapshot } from "./core/strafeTracker";
 import { BotManager, type PracticeMode } from "./game/botManager";
 import { givePracticeWeapon, parseChatCommand, type PracticeCommand } from "./game/chatCommands";
 import { configurePracticeEnvironment, prepareRound } from "./game/envSetup";
@@ -21,6 +22,9 @@ interface PlayerState {
   tracker: StrafeTracker;
   stats: StatsManager;
   details: boolean;
+  advancedEnabled: boolean;
+  historyLimit: number;
+  history: PracticeHistory;
   latest: ShotFeedback | null;
   notice: string;
   pawn: CSPlayerPawn | null;
@@ -33,6 +37,9 @@ interface PlayerMemory {
   tracker: StrafeTrackerSnapshot;
   stats: StatsSnapshot;
   details: boolean;
+  advancedEnabled?: boolean;
+  historyLimit?: number;
+  history?: PracticeHistorySnapshot;
   latest: ShotFeedback | null;
   notice: string;
   exposed: boolean;
@@ -43,6 +50,7 @@ interface ReloadMemory {
   version: 1;
   mode: PracticeMode;
   players: [number, PlayerMemory][];
+  graphOwnerSlot?: number | null;
 }
 
 interface GunFire {
@@ -60,10 +68,14 @@ interface TargetHit {
   attacker: CSPlayerPawn;
   weapon: CSWeaponBase;
   timeMs: number;
+  headshot: boolean;
 }
 
 const modesByButton: ReadonlyMap<string, PracticeMode> = new Map([
   ["ModeStatic", "STATIC"], ["ModePeek", "PEEK_CORNER"], ["ModeMoving", "MOVING_TARGET"],
+]);
+const historyLimitsByButton: ReadonlyMap<string, number> = new Map([
+  ["History5", 5], ["History10", 10], ["History30", 30],
 ]);
 const players = new Map<number, PlayerState>();
 const bots = new BotManager();
@@ -72,12 +84,16 @@ const pendingShots: GunFire[] = [];
 const pendingHits: TargetHit[] = [];
 let flushQueued = false;
 let sampledTick = -1;
+let graphOwnerSlot: number | undefined;
 
 function newState(memory?: PlayerMemory): PlayerState {
   return {
     tracker: new StrafeTracker(memory?.tracker),
     stats: new StatsManager(memory?.stats),
     details: memory?.details ?? false,
+    advancedEnabled: memory?.advancedEnabled ?? false,
+    historyLimit: memory?.historyLimit ?? DEFAULT_HISTORY_LIMIT,
+    history: new PracticeHistory(memory?.history),
     latest: memory?.latest ?? null,
     notice: memory?.notice ?? "",
     pawn: null,
@@ -113,22 +129,33 @@ function clearExposure(state: PlayerState): void {
 function resetTracking(state: PlayerState, pawn: CSPlayerPawn | null): void {
   state.pawn = pawn;
   state.tracker = new StrafeTracker();
+  state.history.resetSpeed();
   clearExposure(state);
 }
 
 function renderPlayer(slot: number, state: PlayerState): void {
-  hud.renderSession(slot, bots.mode, state.details, state.stats.summary(), state.latest, state.notice);
+  hud.renderSession(slot, bots.mode, state, state.stats.summary(), state.latest, state.notice);
   state.dirty = false;
 }
 
-function samplePlayers(timeMs: number): void {
+function publishGraphs(): void {
+  const state = graphOwnerSlot === undefined ? undefined : players.get(graphOwnerSlot);
+  const limit = state?.historyLimit ?? DEFAULT_HISTORY_LIMIT;
+  hud.publishGraphs(state?.history.recentAttempts(limit) ?? [], limit, state?.history.speedTrace() ?? null);
+}
+
+function samplePlayers(tick: number, timeMs: number): boolean {
+  let graphsChanged = false;
   bots.update(timeMs / 1000);
   for (const controller of Instance.GetAllPlayerControllers()) {
     if (!isTrainee(controller)) continue;
     const slot = controller.GetPlayerSlot();
     const state = stateFor(slot);
     const pawn = livingPawn(controller);
-    if (state.pawn !== (pawn ?? null)) resetTracking(state, pawn ?? null);
+    if (state.pawn !== (pawn ?? null)) {
+      resetTracking(state, pawn ?? null);
+      if (graphOwnerSlot === slot) graphsChanged = true;
+    }
     if (state.dirty) renderPlayer(slot, state);
     if (!pawn) {
       hud.renderLive(slot, false, false, 0, undefined);
@@ -139,9 +166,15 @@ function samplePlayers(timeMs: number): void {
     const left = pawn.IsInputPressed(CSInputs.LEFT);
     const right = pawn.IsInputPressed(CSInputs.RIGHT);
     const speed2D = Math.hypot(x, y);
-    state.tracker.update({ left, right, speed2D, timeMs });
     const weapon = pawn.GetActiveWeapon();
     const threshold = weapon?.IsValid() ? getAccuracyThreshold(weapon.GetData().GetName(), pawn.IsScoped()) : undefined;
+    if (state.history.recordSample(tick, speed2D, threshold) && graphOwnerSlot === slot) graphsChanged = true;
+    const attempt = state.tracker.update({ left, right, speed2D, timeMs });
+    if (attempt?.counterPressTime != null) {
+      state.history.recordAttempt(attempt.deltaTicks, tickOf(attempt.counterPressTime), tick);
+      graphOwnerSlot = slot;
+      graphsChanged = true;
+    }
     hud.renderLive(slot, left, right, speed2D, threshold);
 
     const visible = bots.mode === "PEEK_CORNER" && bots.isExposed(pawn);
@@ -151,6 +184,7 @@ function samplePlayers(timeMs: number): void {
       state.exposedSinceMs = timeMs;
     }
   }
+  return graphsChanged;
 }
 
 function queueTick(): void {
@@ -167,14 +201,16 @@ function flushTick(): void {
   flushQueued = false;
   const timeMs = Instance.GetGameTime() * 1000;
   const tick = tickOf(timeMs);
+  let graphsChanged = false;
   if (tick !== sampledTick) {
     sampledTick = tick;
-    samplePlayers(timeMs);
+    graphsChanged = samplePlayers(tick, timeMs);
   }
 
   // Gun-fire and damage callbacks can arrive in either order during a tick.
-  const fired = new Map<CSWeaponBase, GunFire>();
+  const fired = new Map<CSWeaponBase, { fire: GunFire; transition: ShotTransition }>();
   const changed = new Map<number, CSPlayerController>();
+  const recordedFires: GunFire[] = [];
   for (const fire of pendingShots.splice(0)) {
     const controller = Instance.GetPlayerController(fire.slot);
     const state = players.get(fire.slot);
@@ -186,16 +222,25 @@ function flushTick(): void {
     state.latest = { shot: fire.shot, transition, peekReactionMs };
     state.notice = "";
     state.stats.recordShot(fire.shot, transition);
-    fired.set(fire.weapon, fire);
+    fired.set(fire.weapon, { fire, transition });
+    recordedFires.push(fire);
     changed.set(fire.slot, controller);
     hud.publishShot(controller.GetPlayerName(), state.latest);
   }
 
+  const countedHits = new Set<GunFire>();
   for (const hit of pendingHits.splice(0)) {
-    const fire = fired.get(hit.weapon);
-    if (!fire || fire.pawn !== hit.attacker || tickOf(fire.timeMs) !== tickOf(hit.timeMs)) continue;
+    const firedShot = fired.get(hit.weapon);
+    if (!firedShot) continue;
+    const { fire, transition } = firedShot;
+    if (fire.pawn !== hit.attacker || tickOf(fire.timeMs) !== tickOf(hit.timeMs)) continue;
     const state = players.get(fire.slot);
-    if (!state || !bots.isManagedTarget(hit.target)) continue;
+    if (!state || state.stats !== fire.stats || !bots.isManagedTarget(hit.target)) continue;
+    if (!countedHits.has(fire)) {
+      countedHits.add(fire);
+      state.stats.recordCounterStrafeHit(fire.shot, transition);
+    }
+    if (!hit.headshot) continue;
     fired.delete(hit.weapon);
     if (isSuccessfulShot(fire.shot.grade)) {
       state.stats.recordValidHit();
@@ -206,6 +251,15 @@ function flushTick(): void {
       Console.Log(`[Counter-Strafe] ${state.notice}`);
     }
   }
+
+  for (const fire of recordedFires) {
+    const state = players.get(fire.slot);
+    if (!state || state.stats !== fire.stats) continue;
+    state.history.recordShot(tickOf(fire.timeMs), fire.shot.speed2D, fire.shot.threshold, countedHits.has(fire));
+    graphOwnerSlot = fire.slot;
+    graphsChanged = true;
+  }
+  if (graphsChanged) publishGraphs();
 
   for (const [slot, controller] of changed) {
     const state = players.get(slot);
@@ -225,6 +279,7 @@ function resetRound(): void {
     state.dirty = true;
   }
   sampledTick = -1;
+  publishGraphs();
 }
 
 function setMode(controller: CSPlayerController, mode: PracticeMode): void {
@@ -239,7 +294,10 @@ function setMode(controller: CSPlayerController, mode: PracticeMode): void {
   const pawn = livingPawn(controller);
   const lane = mode === "PEEK_CORNER" ? "peek" : "open";
   const teleported = pawn && bots.teleportPlayer(pawn, lane);
-  if (teleported) resetTracking(state, pawn);
+  if (teleported) {
+    resetTracking(state, pawn);
+    if (graphOwnerSlot === slot) publishGraphs();
+  }
   state.notice = pawn && !teleported ? `Lane ${lane} unavailable` : "";
   renderPlayer(slot, state);
 }
@@ -260,6 +318,7 @@ function applyCommand(controller: CSPlayerController, command: PracticeCommand):
       const pawn = livingPawn(controller);
       if (pawn && bots.teleportPlayer(pawn, command.lane)) {
         resetTracking(state, pawn);
+        if (graphOwnerSlot === slot) publishGraphs();
         state.notice = "";
       } else {
         state.notice = `Lane ${command.lane} unavailable`;
@@ -269,12 +328,29 @@ function applyCommand(controller: CSPlayerController, command: PracticeCommand):
     case "reset":
       resetTracking(state, state.pawn);
       state.stats = new StatsManager();
+      state.history = new PracticeHistory();
       state.latest = null;
       state.notice = "Session reset";
       hud.publishStats(controller.GetPlayerName(), state.stats.summary());
+      graphOwnerSlot = slot;
+      publishGraphs();
       break;
     case "hud":
       state.details = !state.details;
+      break;
+    case "advanced":
+      state.advancedEnabled = command.enabled ?? !state.advancedEnabled;
+      state.notice = state.advancedEnabled ? "Advanced stats on" : "Advanced stats off";
+      break;
+    case "history":
+      if (command.limit === null) {
+        state.notice = `Recent ${state.historyLimit} attempts · Use !history 1–${MAX_HISTORY_LIMIT}`;
+        break;
+      }
+      state.historyLimit = command.limit;
+      state.notice = `Recent ${state.historyLimit} attempts`;
+      graphOwnerSlot = slot;
+      publishGraphs();
       break;
   }
   renderPlayer(slot, state);
@@ -304,11 +380,18 @@ Instance.OnPlayerActivate(({ player }) => {
 Instance.OnPlayerDisconnect(({ playerSlot }) => {
   players.delete(playerSlot);
   hud.clearPlayer(playerSlot);
+  if (graphOwnerSlot === playerSlot) {
+    graphOwnerSlot = undefined;
+    publishGraphs();
+  }
 });
 
 Instance.OnPlayerReset(({ player }) => {
   const controller = player.GetPlayerController();
-  if (isTrainee(controller)) resetTracking(stateFor(controller.GetPlayerSlot()), player);
+  if (!isTrainee(controller)) return;
+  const slot = controller.GetPlayerSlot();
+  resetTracking(stateFor(slot), player);
+  if (graphOwnerSlot === slot) publishGraphs();
 });
 
 Instance.OnGunFire(({ weapon }) => {
@@ -339,10 +422,13 @@ Instance.OnGunFire(({ weapon }) => {
 Instance.OnModifyPlayerDamage((event) => bots.protectTarget(event));
 
 Instance.OnPlayerDamage(({ player, attacker, hitGroup, weapon }) => {
-  if (hitGroup !== CSHitGroup.HEAD || !weapon || !bots.isManagedTarget(player)) return;
+  if (!weapon || !bots.isManagedTarget(player)) return;
   const owner = weapon.GetOwner();
   if (!owner || attacker !== owner || owner.GetTeamNumber() === player.GetTeamNumber()) return;
-  pendingHits.push({ target: player, attacker: owner, weapon, timeMs: Instance.GetGameTime() * 1000 });
+  pendingHits.push({
+    target: player, attacker: owner, weapon, timeMs: Instance.GetGameTime() * 1000,
+    headshot: hitGroup === CSHitGroup.HEAD,
+  });
   queueTick();
 });
 
@@ -358,23 +444,26 @@ Instance.OnCustomHudClicked(({ player, layout, buttonId }) => {
   const state = players.get(slot);
   if (!state?.details) return;
   const mode = modesByButton.get(buttonId);
+  const historyLimit = historyLimitsByButton.get(buttonId);
   if (mode) setMode(player, mode);
-  else if (buttonId === "CloseDetails") {
-    state.details = false;
-    renderPlayer(slot, state);
-  }
+  else if (buttonId === "CloseDetails") applyCommand(player, { type: "hud" });
+  else if (buttonId === "ToggleAdvanced") applyCommand(player, { type: "advanced" });
+  else if (historyLimit !== undefined) applyCommand(player, { type: "history", limit: historyLimit });
 });
 
 Instance.OnScriptReload<ReloadMemory>({
   before: () => ({
     version: 1,
     mode: bots.mode,
+    graphOwnerSlot: graphOwnerSlot ?? null,
     players: [...players].map(([slot, state]) => [slot, {
       tracker: state.tracker.snapshot(), stats: state.stats.snapshot(), details: state.details,
+      advancedEnabled: state.advancedEnabled, historyLimit: state.historyLimit, history: state.history.snapshot(),
       latest: state.latest, notice: state.notice, exposed: state.exposed, exposedSinceMs: state.exposedSinceMs,
     }]),
   }),
   after: (memory) => {
+    graphOwnerSlot = undefined;
     resetRound();
     players.clear();
     if (memory?.version === 1) {
@@ -387,7 +476,9 @@ Instance.OnScriptReload<ReloadMemory>({
         state.pawn = livingPawn(controller) ?? null;
         players.set(slot, state);
       }
+      if (memory.graphOwnerSlot != null && players.has(memory.graphOwnerSlot)) graphOwnerSlot = memory.graphOwnerSlot;
     }
+    publishGraphs();
     Instance.SetNextThink(Instance.GetGameTime());
   },
 });

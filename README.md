@@ -27,7 +27,9 @@ CS2가 설치되지 않은 빌드 환경에서는 `npm run types:valve`를 실�
 | `cs_practice_script` | `point_script` | `cs_script`에 `maps/scripts/main.vjs` 연결 |
 | `cs_practice_hud` | `custom_hud_layout` | `layout`에 `panorama/layout/custom_game/counter_strafe_hud.vxml` 연결 |
 | `wt_feedback` | `point_worldtext` | 최근 사격의 속도, 등급, 키 전환 및 반응 시간 |
-| `wt_stats` | `point_worldtext` | 최근 사격자의 세션 요약 |
+| `wt_stats` | `point_worldtext` | 최근 사격자의 세션 요약. 벽면에 표시하려면 Hammer에서 텍스트 엔티티를 배치 |
+| `wt_timing_histogram` | `point_worldtext` | 선택한 최근 A/D 전환의 틱별 히스토그램 |
+| `wt_speed_graph` | `point_worldtext` | 40틱 속도 기록, 정지·정확도 기준선과 발사·전환 표시 |
 | `snd_perfect` | `point_soundevent` | `PERFECT STOP`과 `PERFECT` 키 전환을 함께 달성했을 때 재생 |
 | `snd_fail` | `point_soundevent` | 이동 중 또는 공중 사격 시 재생 |
 | `spawn_lane_open` | `info_teleport_destination` | 오픈 레인 시작점 |
@@ -48,9 +50,31 @@ Hammer에서 `F9`로 맵과 리소스를 빌드한 뒤 Tools 모드에서 CT로 
 | `!mode peek` | 코너 피킹. 타겟 시야가 열린 뒤 첫 발까지의 시간을 측정 |
 | `!mode move` | 두 지점 사이를 왕복하는 타겟 |
 | `!reset` | 명령을 입력한 플레이어의 세션 통계 초기화 |
-| `!hud` | 상세 HUD와 마우스 입력을 토글. `CLOSE` 버튼으로도 조작 복귀 |
+| `!hud` | 설정 메뉴와 마우스 입력 토글. 메뉴에서 고급 통계 고정, 최근 5·10·30회 선택. `CLOSE` 버튼으로 조작 복귀 |
+| `!advanced on`, `!advanced off` | 연습 중 상세 세션 통계 상시 표시 켜기·끄기. `!advanced`만 입력하면 토글 |
+| `!history <횟수>` | 최근 전환 1–200회 중 원하는 범위 설정. 기본값은 10회 |
 
 봇과 월드 텍스트는 같은 맵을 사용하는 플레이어에게 공유됩니다. 모드를 바꾸면 공유 타겟의 동작이 바뀌고, 모드를 선택한 플레이어가 해당 레인으로 이동합니다. 등급, 통계, 상세 HUD는 플레이어 슬롯별로 관리하며 Tools 모드에서 스크립트를 다시 불러올 때 세션 통계와 연습 모드를 복원합니다.
+
+## 세션 전환 시간
+
+| 항목 | 집계 기준 |
+| --- | --- |
+| `All attempts` | 모든 사격 중 해당 전환으로 분류된 발. 이동 중·공중 사격도 포함하며 언더랩·오버랩 평균은 ms로 표시 |
+| `Valid C-strafe` | `PERFECT STOP` 또는 `GOOD STOP`이면서 `PERFECT`, `UNDERLAP`, `OVERLAP` 전환을 완료한 발. 명중 여부와 관계없이 집계 |
+| `Hit C-strafe` | 유효 카운터 스트레이프를 한 발 중 연습 봇의 몸이나 머리에 명중한 발. 한 발에서 여러 피해 이벤트가 발생해도 한 번 집계 |
+
+유효 사격과 명중한 유효 사격은 언더랩·오버랩의 횟수와 평균을 틱과 ms로 표시합니다. 틱의 평균을 먼저 내고 `15.625 ms/틱`으로 환산합니다. 표본이 없으면 평균은 `—`로 표시합니다.
+
+플레이어별 평균은 `!hud` 메뉴에서 확인할 수 있습니다. `ADVANCED`를 켜면 메뉴를 닫고 움직이는 동안에도 통계를 볼 수 있습니다. Hammer에서 `wt_stats`를 배치하면 최근 사격자의 세 집계가 맵에도 표시됩니다. 벽면 텍스트의 용량이 부족하면 전환 통계부터 표시합니다. 글자 위치, 방향과 크기는 Hammer에서 정하고, 내용은 스크립트가 사격과 세션 초기화에 맞춰 갱신합니다.
+
+## 벽면 그래프
+
+Hammer에서 `wt_timing_histogram`과 `wt_speed_graph`를 벽 앞에 배치합니다. 두 `point_worldtext`의 `font_name`은 클라이언트에서 사용할 수 있는 고정폭 글꼴로 지정합니다. Windows에서는 `Courier New`를 사용할 수 있습니다. 왼쪽·상단 정렬과 고정 방향(`reorient_mode = 0`)을 설정하고, 실제 맵에서 글꼴과 열 정렬을 확인합니다. 그래프는 독립된 여러 줄 문자 플롯이며 스크립트가 갱신합니다.
+
+- **전환 히스토그램**은 사격 없이도 완료된 `OVERLAP`·`PERFECT`·`UNDERLAP`을 기록합니다. 가운데는 `0`틱, 좌우는 1틱 간격입니다. `-7`틱부터 `+7`틱까지 개별 막대로 표시하고 양끝 열에 범위를 넘는 시도를 모읍니다. 최근 N회보다 이력이 적으면 실제 표본 수를 표시합니다.
+- **속도 그래프**는 가장 최근의 발사 또는 완료된 전환 전 31틱과 후 8틱을 모은 뒤 고정합니다. `P`는 `15 u/s` 정지 기준, `A`는 무기·스코프에 따른 정확도 기준입니다. 발사 기준 그래프는 발사 시점의 한계와 실제 속도를 사용합니다. `C`는 반대 방향 키를 누른 틱, `x`는 연습 봇에 명중하지 않은 발, `o`는 명중이 확인된 발입니다.
+- 두 벽면 그래프는 공유됩니다. 최근에 전환이나 발사를 한 플레이어, 또는 `!history`를 바꾼 플레이어의 기록을 표시합니다. `!reset`은 해당 플레이어의 기록을 비우고 HUD와 최근 범위 설정을 유지합니다. 레인 이동이나 리스폰 시에는 속도 추적을 새로 시작합니다.
 
 ## 판정 기준
 
@@ -60,6 +84,6 @@ Hammer에서 `F9`로 맵과 리소스를 빌드한 뒤 Tools 모드에서 CT로 
 
 ## 검증 범위
 
-`npm test`는 무기별 속도 한계, 입력 전환의 틱 경계, 방향별 통계, 최근 10발 평균, 상태 스냅샷을 검증합니다. `npx tsc --noEmit`은 Valve 선언과의 타입 호환성을, `npm run build`는 단일 번들의 import 구성을 검사합니다.
+`npm test`는 무기별 속도 한계, 입력 전환의 틱 경계, 방향별 통계, 최근 시도 구간, 그래프 표시와 상태 스냅샷을 검증합니다. `npx tsc --noEmit`은 Valve 선언과의 타입 호환성을, `npm run build`는 단일 번들의 import 구성을 검사합니다.
 
 Hammer 빌드 후에는 고정 타겟의 사격 등급과 사운드, 피킹 시간, 무빙 봇의 왕복, HUD 버튼의 커서 해제, Tools 리로드 뒤 통계 보존을 인게임에서 확인하세요. 맵 지형과 `.vmap` 제작, Workshop 게시에는 Valve Workshop Tools가 필요합니다.
