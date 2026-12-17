@@ -66,7 +66,7 @@ export class StrafeTracker {
     this.latest = snapshot?.latest ? { ...snapshot.latest } : null;
   }
 
-  update(sample: StrafeSample): void {
+  update(sample: StrafeSample): StrafeTransition | undefined {
     const input = readInput(sample);
 
     if (
@@ -83,10 +83,11 @@ export class StrafeTracker {
       };
     }
 
-    if (this.pending) this.advance(this.pending, input, sample.timeMs);
+    const completed = this.pending ? this.advance(this.pending, input, sample.timeMs) : undefined;
 
     this.previousInput = input;
     this.previousSpeed = sample.speed2D;
+    return completed ? { ...completed } : undefined;
   }
 
   consumeShot(timeMs: number): ShotTransition {
@@ -113,7 +114,7 @@ export class StrafeTracker {
     };
   }
 
-  private advance(pending: PendingTransition, input: Input, timeMs: number): void {
+  private advance(pending: PendingTransition, input: Input, timeMs: number): StrafeTransition | undefined {
     if (input === "neutral") {
       if (pending.counterPressTime !== null) {
         this.finish(pending, "ABORTED_OVERLAP");
@@ -140,12 +141,12 @@ export class StrafeTracker {
 
     pending.counterPressTime ??= timeMs;
     if (pending.neutralTicks > 0) {
-      this.finish(pending, "UNDERLAP", pending.neutralTicks, pending.counterPressTime);
-    } else if (pending.overlapTicks > 0) {
-      this.finish(pending, "OVERLAP", -pending.overlapTicks, pending.counterPressTime);
-    } else {
-      this.finish(pending, "PERFECT", 0, pending.counterPressTime);
+      return this.finish(pending, "UNDERLAP", pending.neutralTicks, pending.counterPressTime);
     }
+    if (pending.overlapTicks > 0) {
+      return this.finish(pending, "OVERLAP", -pending.overlapTicks, pending.counterPressTime);
+    }
+    return this.finish(pending, "PERFECT", 0, pending.counterPressTime);
   }
 
   private finish(
@@ -153,7 +154,7 @@ export class StrafeTracker {
     type: StrafePattern | "ABORTED_OVERLAP",
     deltaTicks = 0,
     counterPressTime: number | null = null,
-  ): void {
+  ): StrafeTransition {
     this.latest = {
       type,
       direction: pending.from === "left" ? "A->D" : "D->A",
@@ -162,6 +163,7 @@ export class StrafeTracker {
       counterPressTime,
     };
     this.pending = null;
+    return this.latest;
   }
 }
 

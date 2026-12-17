@@ -1,4 +1,5 @@
 import type { CSPlayerPawn } from "cs_script/point_script";
+import { MAX_HISTORY_LIMIT } from "../core/practiceHistory";
 import type { PracticeMode } from "./botManager";
 
 const weaponCommands = {
@@ -17,12 +18,19 @@ export type PracticeCommand =
   | { type: "lane"; lane: "open" | "peek" }
   | { type: "mode"; mode: PracticeMode }
   | { type: "reset" }
-  | { type: "hud" };
+  | { type: "hud" }
+  | { type: "advanced"; enabled?: boolean }
+  | { type: "history"; limit: number | null };
 
 export function parseChatCommand(text: string): PracticeCommand | undefined {
   const command = text.trim().toLowerCase().replace(/\s+/g, " ");
   if (Object.hasOwn(weaponCommands, command)) {
     return { type: "weapon", weaponName: weaponCommands[command as keyof typeof weaponCommands] };
+  }
+  if (command === "!history" || command.startsWith("!history ")) {
+    const value = command.slice("!history".length).trim();
+    const limit = Number(value);
+    return { type: "history", limit: /^\d+$/.test(value) && limit >= 1 && limit <= MAX_HISTORY_LIMIT ? limit : null };
   }
   switch (command) {
     case "!lane": return { type: "lane", lane: "open" };
@@ -32,6 +40,9 @@ export function parseChatCommand(text: string): PracticeCommand | undefined {
     case "!mode move": return { type: "mode", mode: "MOVING_TARGET" };
     case "!reset": return { type: "reset" };
     case "!hud": return { type: "hud" };
+    case "!advanced": return { type: "advanced" };
+    case "!advanced on": return { type: "advanced", enabled: true };
+    case "!advanced off": return { type: "advanced", enabled: false };
     default: return undefined;
   }
 }

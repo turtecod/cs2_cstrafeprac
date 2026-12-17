@@ -172,6 +172,7 @@
     color: #ffd090;
 }
 
+.Advanced,
 .Details {
     width: 100%;
     margin-top: 8px;
@@ -187,7 +188,6 @@
 
 .PracticeModes {
     width: 100%;
-    margin-top: 8px;
     flow-children: right;
 }
 
@@ -195,12 +195,17 @@
     width: fill-parent-flow(1);
     height: 30px;
     margin-right: 4px;
+}
+
+.ModeButton,
+.SettingButton {
     background-color: #263641;
     border: 1px solid #516774;
     border-radius: 3px;
 }
 
-.ModeButton:hover {
+.ModeButton:hover,
+.SettingButton:hover {
     background-color: #365064;
 }
 
@@ -208,11 +213,45 @@
     margin-right: 0;
 }
 
-.ModeButton Label {
+.ModeButton Label,
+.SettingButton Label {
     horizontal-align: center;
     vertical-align: center;
     font-size: 13px;
     font-weight: bold;
+}
+
+.SettingRow {
+    width: 100%;
+    height: 26px;
+    margin-top: 6px;
+}
+
+.SettingLabel,
+.SettingValue {
+    vertical-align: center;
+    font-size: 13px;
+}
+
+.PracticeCard .SettingValue {
+    margin-right: 6px;
+    color: #a4d9f5;
+}
+
+.HistoryOptions {
+    horizontal-align: right;
+    flow-children: right;
+}
+
+.SettingButton {
+    width: 35px;
+    height: 26px;
+    margin-left: 4px;
+}
+
+.SettingToggle {
+    width: 52px;
+    horizontal-align: right;
 }
 
 .PracticeCard .ControlsHint {

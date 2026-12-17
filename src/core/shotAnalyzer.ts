@@ -27,7 +27,7 @@ export interface ShotResult {
   grade: ShotGrade;
 }
 
-const PERFECT_STOP_SPEED = 15;
+export const PERFECT_STOP_SPEED = 15;
 
 export function analyzeShot({ velocity, ...sample }: ShotSample): ShotResult {
   const speed2D = Math.hypot(velocity.x, velocity.y);
