@@ -1,0 +1,59 @@
+<root>
+    <styles>
+        <include src="file://{resources}/styles/custom_game/counter_strafe_hud.css" />
+    </styles>
+
+    <Panel class="PracticeHud" hittest="false">
+        <Panel class="PracticeCard" hittest="false">
+            <Panel class="TitleRow" hittest="false">
+                <Label class="Title" text="COUNTER-STRAFE" hittest="false" />
+                <Label id="ModeText" class="Mode" text="{s:mode_text}" hittest="false" />
+            </Panel>
+
+            <Label id="GradeText" class="Grade" text="{s:grade_text}" hittest="false" />
+            <Label id="StrafeText" class="Strafe" text="{s:strafe_text}" hittest="false" />
+            <Label id="SpeedText" class="Speed" text="{s:speed_text}" hittest="false" />
+            <Panel class="GaugeTrack" hittest="false">
+                <Panel id="GaugeFill" class="GaugeFill" hittest="false" />
+                <Panel id="GaugeThreshold" class="GaugeThreshold is-hidden" hittest="false">
+                    <Panel class="ThresholdMark" hittest="false" />
+                </Panel>
+            </Panel>
+            <Panel class="GaugeScale" hittest="false">
+                <Label class="GaugeMinimum" text="0" hittest="false" />
+                <Label class="GaugeMaximum" text="250 u/s" hittest="false" />
+            </Panel>
+
+            <Panel class="KeyAndDirectionRow" hittest="false">
+                <Panel class="KeyGroup" hittest="false">
+                    <Label id="KeyA" class="Key" text="A" hittest="false" />
+                    <Label id="KeyD" class="Key" text="D" hittest="false" />
+                </Panel>
+                <Panel class="DirectionGroup" hittest="false">
+                    <Label id="DirectionAToD" class="Direction" text="{s:a_to_d_text}" hittest="false" />
+                    <Label id="DirectionDToA" class="Direction" text="{s:d_to_a_text}" hittest="false" />
+                </Panel>
+            </Panel>
+            <Label id="HitText" class="Hit" text="{s:hit_text}" hittest="false" />
+
+            <Panel id="DetailsPanel" class="Details is-hidden" hittest="false">
+                <Label id="SessionText" class="Session" text="{s:session_text}" hittest="false" />
+                <Panel class="PracticeModes" hittest="false">
+                    <Button id="ModeStatic" class="ModeButton">
+                        <Label text="STATIC" hittest="false" />
+                    </Button>
+                    <Button id="ModePeek" class="ModeButton">
+                        <Label text="PEEK" hittest="false" />
+                    </Button>
+                    <Button id="ModeMoving" class="ModeButton">
+                        <Label text="MOVING" hittest="false" />
+                    </Button>
+                    <Button id="CloseDetails" class="ModeButton CloseButton">
+                        <Label text="CLOSE" hittest="false" />
+                    </Button>
+                </Panel>
+            </Panel>
+            <Label class="ControlsHint" text="!hud   ·   Details / mouse" hittest="false" />
+        </Panel>
+    </Panel>
+</root>
