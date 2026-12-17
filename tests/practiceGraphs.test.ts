@@ -10,11 +10,18 @@ function wallRows(text: string): string[] {
   return rows;
 }
 
+function plotRow(rows: string[], label: string): string {
+  const row = rows.find((line) => line.slice(0, line.indexOf("|")).trim() === label);
+  assert.ok(row, `missing plot row ${label}`);
+  return row.slice(row.indexOf("|") + 1);
+}
+
 test("the timing histogram places overlap left, underlap right, and retains both overflow counts", () => {
   const attempts = [-30, -8, -7, -1, -1, 0, 0, 0, 1, 7, 8, 29];
   const text = formatTimingHistogram(attempts, 16);
   const rows = wallRows(text);
   assert.match(text, /N=12\/16/);
+  assert.match(text, /^\s*\d+\|[^\n]*█/m);
 
   const ticks = rows.find((row) => row.trimStart().startsWith("tick|"));
   const counts = rows.find((row) => row.trimStart().startsWith("count|"));
@@ -32,6 +39,10 @@ test("the timing histogram places overlap left, underlap right, and retains both
   assert.match(recent.join("\n"), /N=12\/12/);
   assert.ok(recent.includes(counts));
   wallRows(formatTimingHistogram(Array<number>(200).fill(29), 200));
+  const filledBins = Array.from({ length: 170 }, (_, index) => index % 17 - 8);
+  const dense = wallRows(formatTimingHistogram(filledBins, 200));
+  assert.equal(plotRow(dense, "count"), " 10".repeat(17));
+  assert.equal(plotRow(dense, "tick"), plotRow(rows, "tick"));
 });
 
 test("the speed chart aligns sample, miss, hit, and counter-key markers by tick", () => {
@@ -41,8 +52,8 @@ test("the speed chart aligns sample, miss, hit, and counter-key markers by tick"
     threshold: 76.5,
     samples: [
       { tick: 112, speed: 240 },
-      { tick: 139, speed: 140 },
-      { tick: 141, speed: 110 },
+      { tick: 139, speed: 76.5 },
+      { tick: 141, speed: 15 },
     ],
     counterTicks: [139, 141],
     shots: [
@@ -51,23 +62,78 @@ test("the speed chart aligns sample, miss, hit, and counter-key markers by tick"
     ],
   };
   const rows = wallRows(formatSpeedGraph(trace));
-  const plot = rows
-    .filter((row) => /^\s*\d+(?:\.\d+)?[PA ]\|/.test(row))
-    .map((row) => row.slice(row.indexOf("|") + 1));
-  assert.ok(plot.some((row) => row[2] === "."));
-  const perfect = rows.find((row) => row.trimStart().startsWith("15P|"));
-  const accurate = rows.find((row) => row.trimStart().startsWith("76.5A|"));
-  assert.ok(perfect);
-  assert.ok(accurate);
-  assert.equal(perfect.slice(perfect.indexOf("|") + 1)[31], "o");
-  assert.equal(accurate.slice(accurate.indexOf("|") + 1)[29], "x");
-  const keys = rows.find((row) => row.trimStart().startsWith("key"));
-  assert.ok(keys);
-  const keyPlot = keys.slice(keys.indexOf("|") + 1);
+  assert.equal(plotRow(rows, "250")[2], "■");
+  assert.equal(plotRow(rows, "15P")[31], "o");
+  assert.equal(plotRow(rows, "76.5A")[29], "x");
+  const keyPlot = plotRow(rows, "key");
   assert.equal(keyPlot[29], "C");
   assert.equal(keyPlot[31], "C");
+  const timeAxis = plotRow(rows, "tick");
+  assert.ok(timeAxis.startsWith("-31"));
+  assert.equal(timeAxis[31], "0");
+  assert.ok(timeAxis.endsWith("+8"));
+});
 
-  const lateSamples = [0, 15, 45, 76.5, 125, 180, 250]
-    .map((speed, index) => ({ tick: 143 + index, speed }));
-  wallRows(formatSpeedGraph({ ...trace, samples: lateSamples, counterTicks: [149] }));
+test("consecutive samples form a step line with a gap across unsampled ticks", () => {
+  const trace: SpeedTrace = {
+    startTick: 110,
+    endTick: 149,
+    threshold: 76.5,
+    samples: [
+      { tick: 112, speed: 240 },
+      { tick: 113, speed: 240 },
+      { tick: 114, speed: 76.5 },
+      { tick: 115, speed: 76.5 },
+      { tick: 117, speed: 76.5 },
+    ],
+    counterTicks: [],
+    shots: [],
+  };
+  const rows = wallRows(formatSpeedGraph(trace));
+  assert.equal(plotRow(rows, "250").slice(3, 5), "═╗");
+  assert.equal(plotRow(rows, "192")[4], "║");
+  assert.equal(plotRow(rows, "134")[4], "║");
+  const accuracy = plotRow(rows, "76.5A");
+  assert.equal(accuracy[4], "╚");
+  assert.equal(accuracy[6], accuracy[0]);
+  assert.equal(accuracy[7], "■");
+});
+
+test("the compact legend keeps a solid line for a full braking and recovery window", () => {
+  const speeds = [
+    122, 137, 156, 174, 188, 199, 210, 215, 215, 215, 215, 215, 215, 215, 215, 215,
+    178, 143, 92, 51, 14, 11, 29, 41, 73, 102, 133, 155, 177, 199, 205, 209,
+    210, 210, 175, 131, 92, 54, 28, 10,
+  ];
+  const rows = wallRows(formatSpeedGraph({
+    startTick: 0,
+    endTick: 39,
+    threshold: 73.1,
+    samples: speeds.map((speed, tick) => ({ tick, speed })),
+    counterTicks: [16, 34],
+    shots: [{ tick: 31, speed: 209, hit: false }],
+  }));
+  assert.match(plotRow(rows, "250"), /═.*x/);
+  assert.equal(plotRow(rows, "key")[34], "C");
+});
+
+test("the plotted line stays connected in the ASCII fallback for a dense speed trace", () => {
+  const trace: SpeedTrace = {
+    startTick: 110,
+    endTick: 149,
+    threshold: 76.5,
+    samples: Array.from({ length: 40 }, (_, index) => ({
+      tick: 110 + index,
+      speed: index % 2 === 0 ? 0 : 250,
+    })),
+    counterTicks: [149],
+    shots: [],
+  };
+  const text = formatSpeedGraph(trace);
+  const rows = wallRows(text);
+  assert.doesNotMatch(text, /[■═║╝╚╩╗╔╦╣╠╬]/);
+  assert.equal(plotRow(rows, "250").slice(1, 3), "++");
+  assert.equal(plotRow(rows, "76.5A").slice(1, 3), "||");
+  assert.equal(plotRow(rows, "0").slice(1, 3), "++");
+  assert.equal(plotRow(rows, "key")[39], "C");
 });
