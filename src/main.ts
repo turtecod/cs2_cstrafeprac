@@ -11,7 +11,7 @@ import {
 import { getAccuracyThreshold } from "./config/weapons";
 import { analyzeShot, isSuccessfulShot, type ShotResult } from "./core/shotAnalyzer";
 import { StatsManager, type StatsSnapshot } from "./core/statsManager";
-import { StrafeTracker, TICK_MS, type StrafeTrackerSnapshot } from "./core/strafeTracker";
+import { StrafeTracker, TICK_MS, type ShotTransition, type StrafeTrackerSnapshot } from "./core/strafeTracker";
 import { BotManager, type PracticeMode } from "./game/botManager";
 import { givePracticeWeapon, parseChatCommand, type PracticeCommand } from "./game/chatCommands";
 import { configurePracticeEnvironment, prepareRound } from "./game/envSetup";
@@ -60,6 +60,7 @@ interface TargetHit {
   attacker: CSPlayerPawn;
   weapon: CSWeaponBase;
   timeMs: number;
+  headshot: boolean;
 }
 
 const modesByButton: ReadonlyMap<string, PracticeMode> = new Map([
@@ -173,7 +174,7 @@ function flushTick(): void {
   }
 
   // Gun-fire and damage callbacks can arrive in either order during a tick.
-  const fired = new Map<CSWeaponBase, GunFire>();
+  const fired = new Map<CSWeaponBase, { fire: GunFire; transition: ShotTransition }>();
   const changed = new Map<number, CSPlayerController>();
   for (const fire of pendingShots.splice(0)) {
     const controller = Instance.GetPlayerController(fire.slot);
@@ -186,16 +187,24 @@ function flushTick(): void {
     state.latest = { shot: fire.shot, transition, peekReactionMs };
     state.notice = "";
     state.stats.recordShot(fire.shot, transition);
-    fired.set(fire.weapon, fire);
+    fired.set(fire.weapon, { fire, transition });
     changed.set(fire.slot, controller);
     hud.publishShot(controller.GetPlayerName(), state.latest);
   }
 
+  const countedHits = new Set<GunFire>();
   for (const hit of pendingHits.splice(0)) {
-    const fire = fired.get(hit.weapon);
-    if (!fire || fire.pawn !== hit.attacker || tickOf(fire.timeMs) !== tickOf(hit.timeMs)) continue;
+    const firedShot = fired.get(hit.weapon);
+    if (!firedShot) continue;
+    const { fire, transition } = firedShot;
+    if (fire.pawn !== hit.attacker || tickOf(fire.timeMs) !== tickOf(hit.timeMs)) continue;
     const state = players.get(fire.slot);
-    if (!state || !bots.isManagedTarget(hit.target)) continue;
+    if (!state || state.stats !== fire.stats || !bots.isManagedTarget(hit.target)) continue;
+    if (!countedHits.has(fire)) {
+      countedHits.add(fire);
+      state.stats.recordCounterStrafeHit(fire.shot, transition);
+    }
+    if (!hit.headshot) continue;
     fired.delete(hit.weapon);
     if (isSuccessfulShot(fire.shot.grade)) {
       state.stats.recordValidHit();
@@ -339,10 +348,13 @@ Instance.OnGunFire(({ weapon }) => {
 Instance.OnModifyPlayerDamage((event) => bots.protectTarget(event));
 
 Instance.OnPlayerDamage(({ player, attacker, hitGroup, weapon }) => {
-  if (hitGroup !== CSHitGroup.HEAD || !weapon || !bots.isManagedTarget(player)) return;
+  if (!weapon || !bots.isManagedTarget(player)) return;
   const owner = weapon.GetOwner();
   if (!owner || attacker !== owner || owner.GetTeamNumber() === player.GetTeamNumber()) return;
-  pendingHits.push({ target: player, attacker: owner, weapon, timeMs: Instance.GetGameTime() * 1000 });
+  pendingHits.push({
+    target: player, attacker: owner, weapon, timeMs: Instance.GetGameTime() * 1000,
+    headshot: hitGroup === CSHitGroup.HEAD,
+  });
   queueTick();
 });
 

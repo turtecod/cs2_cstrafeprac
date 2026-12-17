@@ -27,7 +27,7 @@ CS2가 설치되지 않은 빌드 환경에서는 `npm run types:valve`를 실�
 | `cs_practice_script` | `point_script` | `cs_script`에 `maps/scripts/main.vjs` 연결 |
 | `cs_practice_hud` | `custom_hud_layout` | `layout`에 `panorama/layout/custom_game/counter_strafe_hud.vxml` 연결 |
 | `wt_feedback` | `point_worldtext` | 최근 사격의 속도, 등급, 키 전환 및 반응 시간 |
-| `wt_stats` | `point_worldtext` | 최근 사격자의 세션 요약 |
+| `wt_stats` | `point_worldtext` | 최근 사격자의 세션 요약. 벽면에 표시하려면 Hammer에서 텍스트 엔티티를 배치 |
 | `snd_perfect` | `point_soundevent` | `PERFECT STOP`과 `PERFECT` 키 전환을 함께 달성했을 때 재생 |
 | `snd_fail` | `point_soundevent` | 이동 중 또는 공중 사격 시 재생 |
 | `spawn_lane_open` | `info_teleport_destination` | 오픈 레인 시작점 |
@@ -51,6 +51,18 @@ Hammer에서 `F9`로 맵과 리소스를 빌드한 뒤 Tools 모드에서 CT로 
 | `!hud` | 상세 HUD와 마우스 입력을 토글. `CLOSE` 버튼으로도 조작 복귀 |
 
 봇과 월드 텍스트는 같은 맵을 사용하는 플레이어에게 공유됩니다. 모드를 바꾸면 공유 타겟의 동작이 바뀌고, 모드를 선택한 플레이어가 해당 레인으로 이동합니다. 등급, 통계, 상세 HUD는 플레이어 슬롯별로 관리하며 Tools 모드에서 스크립트를 다시 불러올 때 세션 통계와 연습 모드를 복원합니다.
+
+## 세션 전환 시간
+
+| 항목 | 집계 기준 |
+| --- | --- |
+| `All attempts` | 모든 사격 중 해당 전환으로 분류된 발. 이동 중·공중 사격도 포함하며 언더랩·오버랩 평균은 ms로 표시 |
+| `Valid C-strafe` | `PERFECT STOP` 또는 `GOOD STOP`이면서 `PERFECT`, `UNDERLAP`, `OVERLAP` 전환을 완료한 발. 명중 여부와 관계없이 집계 |
+| `Hit C-strafe` | 유효 카운터 스트레이프를 한 발 중 연습 봇의 몸이나 머리에 명중한 발. 한 발에서 여러 피해 이벤트가 발생해도 한 번 집계 |
+
+유효 사격과 명중한 유효 사격은 언더랩·오버랩의 횟수와 평균을 틱과 ms로 표시합니다. 틱의 평균을 먼저 내고 `15.625 ms/틱`으로 환산합니다. 표본이 없으면 평균은 `—`로 표시합니다.
+
+플레이어별 평균은 `!hud`로 여는 화면 오버레이에서 확인할 수 있습니다. Hammer에서 `wt_stats`를 배치하면 최근 사격자의 세 집계가 맵에도 표시됩니다. 벽면 텍스트의 용량이 부족하면 전환 통계부터 표시합니다. 글자 위치, 방향과 크기는 Hammer에서 정하고, 내용은 스크립트가 사격과 세션 초기화에 맞춰 갱신합니다.
 
 ## 판정 기준
 
