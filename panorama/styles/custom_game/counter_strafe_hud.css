@@ -1,0 +1,279 @@
+.PracticeHud {
+    width: 100%;
+    height: 100%;
+}
+
+.HUD_TEAMINTRO_VISIBLE .PracticeHud,
+.HUD_BUYMENU_VISIBLE .PracticeHud,
+.HUD_SCOREBOARD_VISIBLE .PracticeHud,
+.HUD_WINPANEL_VISIBLE .PracticeHud,
+.HUD_ENDOFMATCH_VISIBLE .PracticeHud,
+.HUD_TEAMMENU_VISIBLE .PracticeHud {
+    visibility: collapse;
+}
+
+.PracticeCard {
+    width: 380px;
+    vertical-align: center;
+    margin-left: 24px;
+    padding: 15px 18px 12px 18px;
+    flow-children: down;
+    background-color: #111a22ed;
+    border: 1px solid #3e515d;
+    border-radius: 6px;
+}
+
+.PracticeCard Label {
+    font-family: Arial;
+    color: #e7eff5;
+}
+
+.TitleRow {
+    width: 100%;
+    margin-bottom: 9px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid #3e515d;
+}
+
+.Title {
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+.Mode {
+    horizontal-align: right;
+    vertical-align: center;
+    font-size: 13px;
+    font-weight: bold;
+    text-overflow: shrink;
+}
+
+.PracticeCard .Grade {
+    font-size: 26px;
+    font-weight: bold;
+}
+
+.PracticeCard .Strafe {
+    margin-top: 2px;
+    font-size: 17px;
+    font-weight: bold;
+    color: #a3b5c0;
+}
+
+.PracticeCard .state-perfect {
+    color: #80e8b0;
+}
+
+.PracticeCard .state-good {
+    color: #a4d9f5;
+}
+
+.PracticeCard .state-underlap {
+    color: #ffd090;
+}
+
+.PracticeCard .state-overlap,
+.PracticeCard .state-fail {
+    color: #ffa4a1;
+}
+
+.PracticeCard .state-coasting {
+    color: #acbbc4;
+}
+
+.Speed {
+    margin-top: 9px;
+    font-size: 15px;
+}
+
+.GaugeTrack {
+    width: 100%;
+    height: 10px;
+    margin-top: 5px;
+    background-color: #344550;
+}
+
+.GaugeFill {
+    width: 0%;
+    height: 100%;
+    background-color: #84d3e6;
+}
+
+.GaugeThreshold {
+    width: 0%;
+    height: 100%;
+}
+
+.ThresholdMark {
+    width: 3px;
+    height: 100%;
+    horizontal-align: right;
+    background-color: #ffcf87;
+}
+
+.GaugeScale {
+    width: 100%;
+    margin-top: 3px;
+}
+
+.PracticeCard .GaugeMinimum,
+.PracticeCard .GaugeMaximum {
+    color: #a3b5c0;
+    font-size: 12px;
+}
+
+.GaugeMaximum {
+    horizontal-align: right;
+}
+
+.KeyAndDirectionRow {
+    width: 100%;
+    margin-top: 9px;
+}
+
+.KeyGroup {
+    flow-children: right;
+    vertical-align: center;
+}
+
+.Key {
+    width: 30px;
+    height: 28px;
+    padding-top: 4px;
+    margin-right: 4px;
+    text-align: center;
+    background-color: #263641;
+    border: 1px solid #516774;
+    border-radius: 3px;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.PracticeCard .Key.is-down {
+    color: #102628;
+    background-color: #84d3e6;
+    border-color: #bcecf6;
+}
+
+.DirectionGroup {
+    horizontal-align: right;
+    flow-children: down;
+}
+
+.Direction {
+    horizontal-align: right;
+    font-size: 13px;
+}
+
+.PracticeCard .Hit {
+    margin-top: 7px;
+    font-size: 13px;
+    color: #ffd090;
+}
+
+.Details {
+    width: 100%;
+    margin-top: 8px;
+    padding-top: 8px;
+    flow-children: down;
+    border-top: 1px solid #3e515d;
+}
+
+.Session {
+    width: 100%;
+    font-size: 13px;
+}
+
+.PracticeModes {
+    width: 100%;
+    margin-top: 8px;
+    flow-children: right;
+}
+
+.ModeButton {
+    width: fill-parent-flow(1);
+    height: 30px;
+    margin-right: 4px;
+    background-color: #263641;
+    border: 1px solid #516774;
+    border-radius: 3px;
+}
+
+.ModeButton:hover {
+    background-color: #365064;
+}
+
+.ModeButton.CloseButton {
+    margin-right: 0;
+}
+
+.ModeButton Label {
+    horizontal-align: center;
+    vertical-align: center;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.PracticeCard .ControlsHint {
+    margin-top: 8px;
+    color: #a3b5c0;
+    font-size: 12px;
+}
+
+.is-hidden {
+    visibility: collapse;
+}
+
+/* 250 u/s full scale, in 5 u/s steps. Shared by the fill and threshold marker. */
+.gauge-0 { width: 0%; }
+.gauge-1 { width: 2%; }
+.gauge-2 { width: 4%; }
+.gauge-3 { width: 6%; }
+.gauge-4 { width: 8%; }
+.gauge-5 { width: 10%; }
+.gauge-6 { width: 12%; }
+.gauge-7 { width: 14%; }
+.gauge-8 { width: 16%; }
+.gauge-9 { width: 18%; }
+.gauge-10 { width: 20%; }
+.gauge-11 { width: 22%; }
+.gauge-12 { width: 24%; }
+.gauge-13 { width: 26%; }
+.gauge-14 { width: 28%; }
+.gauge-15 { width: 30%; }
+.gauge-16 { width: 32%; }
+.gauge-17 { width: 34%; }
+.gauge-18 { width: 36%; }
+.gauge-19 { width: 38%; }
+.gauge-20 { width: 40%; }
+.gauge-21 { width: 42%; }
+.gauge-22 { width: 44%; }
+.gauge-23 { width: 46%; }
+.gauge-24 { width: 48%; }
+.gauge-25 { width: 50%; }
+.gauge-26 { width: 52%; }
+.gauge-27 { width: 54%; }
+.gauge-28 { width: 56%; }
+.gauge-29 { width: 58%; }
+.gauge-30 { width: 60%; }
+.gauge-31 { width: 62%; }
+.gauge-32 { width: 64%; }
+.gauge-33 { width: 66%; }
+.gauge-34 { width: 68%; }
+.gauge-35 { width: 70%; }
+.gauge-36 { width: 72%; }
+.gauge-37 { width: 74%; }
+.gauge-38 { width: 76%; }
+.gauge-39 { width: 78%; }
+.gauge-40 { width: 80%; }
+.gauge-41 { width: 82%; }
+.gauge-42 { width: 84%; }
+.gauge-43 { width: 86%; }
+.gauge-44 { width: 88%; }
+.gauge-45 { width: 90%; }
+.gauge-46 { width: 92%; }
+.gauge-47 { width: 94%; }
+.gauge-48 { width: 96%; }
+.gauge-49 { width: 98%; }
+.gauge-50 { width: 100%; }

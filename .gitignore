@@ -1,0 +1,6 @@
+/node_modules/
+/maps/scripts/main.js
+/maps/scripts/point_script.d.ts
+*.vjs_c
+*.vxml_c
+*.vcss_c
