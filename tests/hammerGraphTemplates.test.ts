@@ -129,27 +129,57 @@ test("Hammer templates render named clones and retain extra clones with their ba
   assert.deepEqual(labelExtra.inputs, []);
 });
 
-test("duplicate role matches fail and clean up both the failed batch and the active graph", async () => {
-  const active = [
-    new MockEntity("move_rope", "cs_graph_line_start&1"),
-    new MockEntity("keyframe_rope", "cs_graph_line_end&1"),
-    new MockEntity("info_target", "cs_graph_line_helper&1"),
+test("identically named rope end clones move together and share the same slot", async () => {
+  const start = new MockEntity("keyframe_rope", "cs_graph_line_start_7");
+  const ends = [
+    new MockEntity("keyframe_rope", "cs_graph_line_end_7"),
+    new MockEntity("keyframe_rope", "cs_graph_line_end_7"),
   ];
-  const ambiguous = [
-    new MockEntity("move_rope", "cs_graph_line_start_2"),
-    new MockEntity("keyframe_rope", "cs_graph_line_start_3"),
-    new MockEntity("keyframe_rope", "cs_graph_line_end_2"),
-    new MockEntity("info_target", "cs_graph_line_helper_2"),
-  ];
-  template("cs_graph_line_template", active, ambiguous);
+  template("cs_graph_line_template", [start, ...ends]);
   template("cs_graph_bar_template");
   template("cs_graph_label_template");
 
   const graph = await newRenderer();
   assert.equal(graph.refresh(), true);
   graph.render([line], []);
-  assert.throws(() => graph.render([line, line], []),
-    /cs_graph_line_template, segment 2: expected one .* clone named cs_graph_line_start/);
-  for (const clone of [...active, ...ambiguous]) assert.equal(clone.removals, 1);
-  for (const clone of ambiguous) assert.deepEqual(clone.teleports, []);
+  const movedLine = { ...line, end: { x: 10, y: 11, z: 12 } };
+  graph.render([movedLine], []);
+  graph.render([movedLine], []);
+
+  assert.deepEqual(start.teleports, [{ position: line.start }]);
+  for (const end of ends) {
+    assert.deepEqual(end.teleports, [{ position: line.end }, { position: movedLine.end }]);
+    assert.equal(end.removals, 0);
+  }
+
+  graph.render([], []);
+  graph.clear();
+  for (const clone of [start, ...ends]) assert.equal(clone.removals, 1);
 });
+
+for (const { role, suffix } of [{ role: "start", suffix: "7" }, { role: "end", suffix: "8" }]) {
+  test(`ambiguous rope ${role} clones fail and clean up the failed batch and active graph`, async () => {
+    const active = [
+      new MockEntity("move_rope", "cs_graph_line_start&1"),
+      new MockEntity("keyframe_rope", "cs_graph_line_end&1"),
+      new MockEntity("info_target", "cs_graph_line_helper&1"),
+    ];
+    const ambiguous = [
+      new MockEntity("move_rope", "cs_graph_line_start_7"),
+      new MockEntity("keyframe_rope", "cs_graph_line_end_7"),
+      new MockEntity("keyframe_rope", `cs_graph_line_${role}_${suffix}`),
+      new MockEntity("info_target", "cs_graph_line_helper_7"),
+    ];
+    template("cs_graph_line_template", active, ambiguous);
+    template("cs_graph_bar_template");
+    template("cs_graph_label_template");
+
+    const graph = await newRenderer();
+    assert.equal(graph.refresh(), true);
+    graph.render([line], []);
+    assert.throws(() => graph.render([line, line], []),
+      new RegExp(`cs_graph_line_template, segment 2: [^;]*cs_graph_line_${role}\\b`));
+    for (const clone of [...active, ...ambiguous]) assert.equal(clone.removals, 1);
+    for (const clone of ambiguous) assert.deepEqual(clone.teleports, []);
+  });
+}

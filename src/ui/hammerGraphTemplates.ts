@@ -6,7 +6,7 @@ type QAngle = ReturnType<Entity["GetAbsAngles"]>;
 export type WorldStroke = { start: Vector; end: Vector; color: string; bar?: boolean };
 export type WorldLabel = { origin: Vector; angles: QAngle; text: string; color?: string };
 
-type RopeSlot = { start: Entity; end: Entity; clones: readonly Entity[]; previous?: WorldStroke };
+type RopeSlot = { start: Entity; ends: readonly Entity[]; clones: readonly Entity[]; previous?: WorldStroke };
 type LabelSlot = { entity: Entity; clones: readonly Entity[]; visible: boolean; previous?: WorldLabel };
 
 const LINE_TEMPLATE = {
@@ -69,7 +69,7 @@ export class HammerGraphTemplates {
         for (const [index, stroke] of group.entries()) {
           context = `${names.name}, segment ${index + 1}`;
           let slot = slots[index];
-          if (slot && (!slot.start.IsValid() || !slot.end.IsValid())) {
+          if (slot && (!slot.start.IsValid() || !slot.ends.every((end) => end.IsValid()))) {
             disposeClones(slot.clones);
             slot = undefined;
           }
@@ -121,9 +121,12 @@ function spawnRope(template: PointTemplate, names: typeof LINE_TEMPLATE): RopeSl
   try {
     // move_rope is registered as an alias of keyframe_rope in CS2.
     const start = findClone(clones, names.start, ["move_rope", "keyframe_rope"]);
-    const end = findClone(clones, names.end, ["keyframe_rope"]);
+    const ends = findClones(clones, names.end, ["keyframe_rope"]);
+    const endName = ends[0]?.GetEntityName();
+    if (!endName || ends.some((end) => end.GetEntityName() !== endName)) {
+      throw new Error(`expected keyframe_rope clones of ${names.end} with one shared name; ForceSpawn returned ${describeClones(clones)}`);
+    }
     const startName = start.GetEntityName();
-    const endName = end.GetEntityName();
     const startSuffix = cloneSuffix(startName, names.start);
     const endSuffix = cloneSuffix(endName, names.end);
     if (!startSuffix || !endSuffix) {
@@ -133,8 +136,8 @@ function spawnRope(template: PointTemplate, names: typeof LINE_TEMPLATE): RopeSl
     if (startSuffix.startsWith("&") && endSuffix.startsWith("&") && startSuffix !== endSuffix) {
       throw new Error(`expected matching template instance suffixes for ${startName} and ${endName}`);
     }
-    // Keep any other entities in this spawn alive with the endpoints.
-    return { start, end, clones };
+    // NextKey resolves by name. Keep every copy of that endpoint alive and move them together.
+    return { start, ends, clones };
   } catch (error) {
     disposeClones(clones);
     throw error;
@@ -152,18 +155,25 @@ function spawnLabel(template: PointTemplate): LabelSlot {
 }
 
 function findClone(clones: readonly Entity[], name: string, classnames: readonly string[]): Entity {
-  const matches = clones.filter((entity) =>
-    entity?.IsValid() && classnames.includes(entity.GetClassName()) && cloneSuffix(entity.GetEntityName(), name) !== null,
-  );
+  const matches = findClones(clones, name, classnames);
   const [match] = matches;
   if (matches.length !== 1 || !match) {
-    const actual = clones.map((entity) => {
-      if (!entity?.IsValid()) return "<invalid>";
-      return `${entity.GetClassName()}/${entity.GetEntityName() || "<unnamed>"}`;
-    }).join(", ") || "no entities";
-    throw new Error(`expected one ${classnames.join("/")} clone named ${name}; ForceSpawn returned ${actual}`);
+    throw new Error(`expected one ${classnames.join("/")} clone named ${name}; ForceSpawn returned ${describeClones(clones)}`);
   }
   return match;
+}
+
+function findClones(clones: readonly Entity[], name: string, classnames: readonly string[]): Entity[] {
+  return clones.filter((entity) =>
+    entity?.IsValid() && classnames.includes(entity.GetClassName()) && cloneSuffix(entity.GetEntityName(), name) !== null,
+  );
+}
+
+function describeClones(clones: readonly Entity[]): string {
+  return clones.map((entity) => {
+    if (!entity?.IsValid()) return "<invalid>";
+    return `${entity.GetClassName()}/${entity.GetEntityName() || "<unnamed>"}`;
+  }).join(", ") || "no entities";
 }
 
 function cloneSuffix(actual: string, base: string): string | null {
@@ -173,9 +183,11 @@ function cloneSuffix(actual: string, base: string): string | null {
 }
 
 function updateRope(slot: RopeSlot, stroke: WorldStroke): void {
-  const { start, end, previous } = slot;
+  const { start, ends, previous } = slot;
   if (!previous || !sameVector(previous.start, stroke.start)) start.Teleport({ position: stroke.start });
-  if (!previous || !sameVector(previous.end, stroke.end)) end.Teleport({ position: stroke.end });
+  if (!previous || !sameVector(previous.end, stroke.end)) {
+    for (const end of ends) end.Teleport({ position: stroke.end });
+  }
   if (previous?.color !== stroke.color) start.FireInput({ input: "Color", value: parseColor(stroke.color) });
   slot.previous = stroke;
 }
