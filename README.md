@@ -112,7 +112,7 @@ CS2 전용 `csgo.fgd`가 `env_beam`을 제외하므로 기본 CS2 Hammer에서�
 
 `npm run build`로 만든 `maps/scripts/main.js`를 애드온의 `content/csgo_addons/<addon_name>/maps/scripts/main.js`에 복사합니다. 맵을 저장하고 `F9`로 빌드해 실행한 뒤, 한 발 쏘거나 A/D 전환을 합니다. VConsole의 `native graph entities ready (Hammer rope templates)`는 스크립트가 로프와 라벨 복제본을 받아 배치했다는 뜻입니다. `using text fallback`이 출력되면 같은 줄에 적힌 템플릿 이름과 설정을 확인합니다.
 
-`ForceSpawn returned` 뒤의 `클래스/이름` 목록을 위 배치표와 대조합니다. 복제본에는 `cs_graph_label_2`처럼 숫자 접미사가 붙을 수 있습니다. Hammer에서 각 **Template** 항목에는 배치표의 원본 이름을 입력하고, 각 원본 이름을 가진 엔티티가 하나씩 있는지 확인합니다. 로프 끝점에 이름 변경이 없다는 로그가 나오면 템플릿의 **Preserve entity names** 설정을 확인합니다.
+`ForceSpawn returned` 뒤의 `클래스/이름` 목록을 위 배치표와 대조합니다. 복제본에는 `cs_graph_label_2`처럼 숫자 접미사가 붙을 수 있습니다. 한 번의 템플릿 복제에서 전체 이름이 같은 로프 끝점이 여럿 반환되면 스크립트가 같은 위치로 옮깁니다. Hammer에서 각 **Template** 항목에는 배치표의 원본 이름을 입력하고, 각 원본 이름을 가진 엔티티가 하나씩 있는지 확인합니다. 로프 끝점에 이름 변경이 없다는 로그가 나오면 템플릿의 **Preserve entity names** 설정을 확인합니다.
 
 ### 표시 내용
 
