@@ -16,8 +16,8 @@ export interface GraphPoint {
 export interface GraphStroke {
   start: GraphPoint;
   end: GraphPoint;
-  width: number;
   color: string;
+  bar?: true;
 }
 
 export interface GraphLabel {
@@ -38,9 +38,6 @@ const plotTop = 0.84;
 const plotWidth = plotRight - plotLeft;
 const plotHeight = plotTop - plotBottom;
 const plotCenter = (plotLeft + plotRight) / 2;
-const axisWidth = 0.0028;
-const gridWidth = 0.0014;
-const markerWidth = 0.003;
 const maxStrokes = 128;
 
 const palette = {
@@ -98,17 +95,16 @@ export function buildSpeedPlot(trace: SpeedTrace | null): PracticePlot {
   for (let index = 0; index <= 5; index++) {
     const value = top * (index / 5);
     const height = y(value);
-    strokes.push(line(plotLeft, height, plotRight, height, index === 0 ? axisWidth : gridWidth,
-      index === 0 ? palette.axis : palette.grid));
+    strokes.push(line(plotLeft, height, plotRight, height, index === 0 ? palette.axis : palette.grid));
     labels.push(label(0.063, height, formatNumber(value), palette.subdued));
   }
   strokes.push(
-    line(plotLeft, plotBottom, plotLeft, plotTop, axisWidth, palette.axis),
-    line(x(anchor), plotBottom, x(anchor), plotTop, gridWidth, palette.axis),
-    line(plotLeft, y(PERFECT_STOP_SPEED), plotRight, y(PERFECT_STOP_SPEED), axisWidth, palette.stop),
+    line(plotLeft, plotBottom, plotLeft, plotTop, palette.axis),
+    line(x(anchor), plotBottom, x(anchor), plotTop, palette.axis),
+    line(plotLeft, y(PERFECT_STOP_SPEED), plotRight, y(PERFECT_STOP_SPEED), palette.stop),
   );
   if (accurate !== null) {
-    strokes.push(line(plotLeft, y(accurate), plotRight, y(accurate), axisWidth, palette.limit));
+    strokes.push(line(plotLeft, y(accurate), plotRight, y(accurate), palette.limit));
   }
 
   for (let tick = startTick; tick <= endTick; tick++) {
@@ -116,15 +112,14 @@ export function buildSpeedPlot(trace: SpeedTrace | null): PracticePlot {
     if (speed === undefined) continue;
     const previous = samples.get(tick - 1);
     if (previous !== undefined) {
-      strokes.push(line(x(tick - 1), y(previous), x(tick), y(speed), 0.0045, palette.speed));
+      strokes.push(line(x(tick - 1), y(previous), x(tick), y(speed), palette.speed));
     } else if (!samples.has(tick + 1)) {
-      strokes.push(line(x(tick) - 0.004, y(speed), x(tick) + 0.004, y(speed), 0.0045, palette.speed));
+      strokes.push(line(x(tick) - 0.004, y(speed), x(tick) + 0.004, y(speed), palette.speed));
     }
   }
 
   for (const tick of new Set(trace.counterTicks)) {
-    if (validTick(tick)) strokes.push(line(x(tick), plotBottom - 0.013, x(tick), plotBottom + 0.017,
-      markerWidth, palette.counter));
+    if (validTick(tick)) strokes.push(line(x(tick), plotBottom - 0.013, x(tick), plotBottom + 0.017, palette.counter));
   }
   // Keep the newest individual shot symbols when a very dense trace reaches the entity budget.
   for (const shot of [...shots.values()].sort((left, right) => right.tick - left.tick)) {
@@ -157,11 +152,10 @@ export function buildHistogramPlot(attempts: readonly number[], historyLimit: nu
   const slotWidth = plotWidth / counts.length;
   for (let count = 0; count <= top; count += step) {
     const height = y(count);
-    strokes.push(line(plotLeft, height, plotRight, height, count === 0 ? axisWidth : gridWidth,
-      count === 0 ? palette.axis : palette.grid));
+    strokes.push(line(plotLeft, height, plotRight, height, count === 0 ? palette.axis : palette.grid));
     labels.push(label(0.065, height, String(count), palette.subdued));
   }
-  strokes.push(line(plotLeft, plotBottom, plotLeft, plotTop, axisWidth, palette.axis));
+  strokes.push(line(plotLeft, plotBottom, plotLeft, plotTop, palette.axis));
 
   for (const [index, count] of counts.entries()) {
     const ticks = index - HISTOGRAM_TAIL_BUCKET;
@@ -172,7 +166,7 @@ export function buildHistogramPlot(attempts: readonly number[], historyLimit: nu
     labels.push(label(x, 0.164, bin, color));
     if (count === 0) continue;
 
-    strokes.push(line(x, plotBottom, x, y(count), slotWidth * 0.68, color));
+    strokes.push({ ...line(x, plotBottom, x, y(count), color), bar: true });
     labels.push(label(x, y(count) + 0.026, String(count), palette.text));
   }
 
@@ -194,16 +188,16 @@ function label(x: number, y: number, text: string, color = palette.text): GraphL
   return { position: { x, y }, text, color };
 }
 
-function line(x1: number, y1: number, x2: number, y2: number, width: number, color: string): GraphStroke {
-  return { start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, width, color };
+function line(x1: number, y1: number, x2: number, y2: number, color: string): GraphStroke {
+  return { start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, color };
 }
 
 function missCross(x: number, y: number): GraphStroke[] {
   const dx = 0.006;
   const dy = 0.012;
   return [
-    line(x - dx, y - dy, x + dx, y + dy, markerWidth, palette.miss),
-    line(x - dx, y + dy, x + dx, y - dy, markerWidth, palette.miss),
+    line(x - dx, y - dy, x + dx, y + dy, palette.miss),
+    line(x - dx, y + dy, x + dx, y - dy, palette.miss),
   ];
 }
 
@@ -214,7 +208,7 @@ function hitRing(x: number, y: number): GraphStroke[] {
     return { x: x + 0.0075 * Math.cos(angle), y: y + 0.015 * Math.sin(angle) };
   };
   return Array.from({ length: sides }, (_, index) => ({
-    start: point(index), end: point((index + 1) % sides), width: markerWidth, color: palette.hit,
+    start: point(index), end: point((index + 1) % sides), color: palette.hit,
   }));
 }
 

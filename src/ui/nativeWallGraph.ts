@@ -7,7 +7,6 @@ type Frame = {
   origin: Vector;
   right: Vector;
   up: Vector;
-  width: number;
 };
 
 export class NativeWallGraph {
@@ -43,10 +42,10 @@ export class NativeWallGraph {
         return;
       }
       if (!this.templates.refresh()) {
-        this.fail("expected Hammer point_templates cs_graph_beam_template and cs_graph_label_template");
+        this.fail("expected Hammer point_templates cs_graph_line_template, cs_graph_bar_template and cs_graph_label_template");
         return;
       }
-      this.frame = { origin, right, up, width };
+      this.frame = { origin, right, up };
     } catch (error) {
       this.fail(error instanceof Error ? error.message : String(error));
     }
@@ -62,7 +61,7 @@ export class NativeWallGraph {
         .map((stroke) => ({
           start: project(frame, stroke.start),
           end: project(frame, stroke.end),
-          width: Math.max(0.15, Math.min(64, frame.width * stroke.width)),
+          bar: stroke.bar === true,
           color: stroke.color,
         }));
       const labels = plot.labels.map((label) => ({
@@ -74,7 +73,7 @@ export class NativeWallGraph {
       this.templates.render(strokes, labels);
 
       if (!this.rendered && strokes.length > 0) {
-        Console.Log(`[Counter-Strafe] ${this.prefix} native graph entities ready (Hammer point_template).`);
+        Console.Log(`[Counter-Strafe] ${this.prefix} native graph entities ready (Hammer rope templates).`);
         this.rendered = true;
       }
       return true;
