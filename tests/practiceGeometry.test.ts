@@ -122,7 +122,7 @@ test("speed references, counter press, and shot symbols use their exact data coo
   assert.ok(near((Math.min(...y) + Math.max(...y)) / 2, speedY(30)));
 });
 
-test("native histogram scales filled signed bins using only the requested recent attempts", () => {
+test("native histogram marks signed bins as bars using only the requested recent attempts", () => {
   const plot = buildHistogramPlot([-7, 7, -30, -9, -1, 0, 0, 2, 8], 7);
   labelWithText(plot, "A/D SWITCH TIMING  N=7/7");
   const overlap = labelWithText(plot, "OVERLAP (-)");
@@ -130,7 +130,7 @@ test("native histogram scales filled signed bins using only the requested recent
   const underlap = labelWithText(plot, "UNDERLAP (+)");
   const barColors = new Set([overlap.color, perfect.color, underlap.color]);
   assert.equal(barColors.size, 3);
-  const bars = plot.strokes.filter((stroke) => barColors.has(stroke.color));
+  const bars = plot.strokes.filter((stroke) => stroke.bar);
   assert.equal(bars.length, 5);
 
   const spacing = (plotRight - plotLeft) / 17;
@@ -150,7 +150,7 @@ test("native histogram scales filled signed bins using only the requested recent
     assert.ok(tick.position.y < plotBottom);
     const bar = strokeBetween(plot, { x, y: plotBottom }, { x, y: height });
     assert.equal(bar.color, color);
-    assert.ok(bar.width > spacing / 2 && bar.width < spacing);
+    assert.equal(bar.bar, true);
     assert.ok(plot.labels.some((label) =>
       label.text === String(count) && near(label.position.x, x) && label.position.y > height));
   }

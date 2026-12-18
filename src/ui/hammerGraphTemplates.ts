@@ -3,63 +3,80 @@ import { Entities, type Entity, type PointTemplate } from "cs_script/point_scrip
 type Vector = ReturnType<Entity["GetAbsOrigin"]>;
 type QAngle = ReturnType<Entity["GetAbsAngles"]>;
 
-export type WorldStroke = { start: Vector; end: Vector; width: number; color: string };
+export type WorldStroke = { start: Vector; end: Vector; color: string; bar?: boolean };
 export type WorldLabel = { origin: Vector; angles: QAngle; text: string; color?: string };
 
-type BeamSlot = { beam: Entity; start: Entity; end: Entity; visible: boolean; previous?: WorldStroke };
+type RopeSlot = { start: Entity; end: Entity; previous?: WorldStroke };
 type LabelSlot = { entity: Entity; visible: boolean; previous?: WorldLabel };
 
-const BEAM_TEMPLATE = "cs_graph_beam_template";
+const LINE_TEMPLATE = {
+  name: "cs_graph_line_template",
+  start: "cs_graph_line_start",
+  end: "cs_graph_line_end",
+};
+const BAR_TEMPLATE = {
+  name: "cs_graph_bar_template",
+  start: "cs_graph_bar_start",
+  end: "cs_graph_bar_end",
+};
 const LABEL_TEMPLATE = "cs_graph_label_template";
 const DEFAULT_LABEL_COLOR = "235 239 245";
 const MAX_STROKES = 128;
 const MAX_LABELS = 45;
 
 export class HammerGraphTemplates {
-  private beamTemplate: PointTemplate | undefined;
+  private lineTemplate: PointTemplate | undefined;
+  private barTemplate: PointTemplate | undefined;
   private labelTemplate: PointTemplate | undefined;
-  private readonly beams: BeamSlot[] = [];
+  private readonly lines: RopeSlot[] = [];
+  private readonly bars: RopeSlot[] = [];
   private readonly labels: LabelSlot[] = [];
 
   refresh(): boolean {
     this.clear();
-    this.beamTemplate = undefined;
+    this.lineTemplate = undefined;
+    this.barTemplate = undefined;
     this.labelTemplate = undefined;
     try {
-      this.beamTemplate = findTemplate(BEAM_TEMPLATE);
+      this.lineTemplate = findTemplate(LINE_TEMPLATE.name);
+      this.barTemplate = findTemplate(BAR_TEMPLATE.name);
       this.labelTemplate = findTemplate(LABEL_TEMPLATE);
-      return this.beamTemplate !== undefined && this.labelTemplate !== undefined;
+      return this.lineTemplate !== undefined && this.barTemplate !== undefined && this.labelTemplate !== undefined;
     } catch {
       return false;
     }
   }
 
   render(strokes: readonly WorldStroke[], labels: readonly WorldLabel[]): void {
-    const { beamTemplate, labelTemplate } = this;
-    if (!beamTemplate?.IsValid() || !labelTemplate?.IsValid()) {
-      throw new Error(`requires point_template entities ${BEAM_TEMPLATE} and ${LABEL_TEMPLATE}`);
+    const { lineTemplate, barTemplate, labelTemplate } = this;
+    if (!lineTemplate?.IsValid() || !barTemplate?.IsValid() || !labelTemplate?.IsValid()) {
+      throw new Error(`requires point_template entities ${LINE_TEMPLATE.name}, ${BAR_TEMPLATE.name} and ${LABEL_TEMPLATE}`);
     }
     if (strokes.length > MAX_STROKES || labels.length > MAX_LABELS) {
-      throw new Error(`graph exceeds its template budget of ${MAX_STROKES} beams and ${MAX_LABELS} labels`);
+      throw new Error(`graph exceeds its template budget of ${MAX_STROKES} rope segments and ${MAX_LABELS} labels`);
     }
 
-    let context = BEAM_TEMPLATE;
+    let context = LINE_TEMPLATE.name;
     try {
-      for (const [index, stroke] of strokes.entries()) {
-        context = `${BEAM_TEMPLATE}, stroke ${index + 1}`;
-        let slot = this.beams[index];
-        if (slot && !beamIsValid(slot)) {
-          disposeBeam(slot);
-          slot = undefined;
-        }
-        slot ??= spawnBeam(beamTemplate);
-        this.beams[index] = slot;
-        updateBeam(slot, stroke);
+      const groups = [
+        { names: LINE_TEMPLATE, template: lineTemplate, slots: this.lines, group: strokes.filter(({ bar }) => bar !== true) },
+        { names: BAR_TEMPLATE, template: barTemplate, slots: this.bars, group: strokes.filter(({ bar }) => bar === true) },
+      ];
+      for (const { slots, group } of groups) {
+        for (const slot of slots.splice(group.length)) disposeRope(slot);
       }
-      for (const slot of this.beams.slice(strokes.length)) {
-        if (!slot.visible) continue;
-        if (slot.beam.IsValid()) slot.beam.FireInput({ input: "TurnOff" });
-        slot.visible = false;
+      for (const { names, template, slots, group } of groups) {
+        for (const [index, stroke] of group.entries()) {
+          context = `${names.name}, segment ${index + 1}`;
+          let slot = slots[index];
+          if (slot && (!slot.start.IsValid() || !slot.end.IsValid())) {
+            disposeRope(slot);
+            slot = undefined;
+          }
+          slot ??= spawnRope(template, names);
+          slots[index] = slot;
+          updateRope(slot, stroke);
+        }
       }
 
       context = LABEL_TEMPLATE;
@@ -82,7 +99,8 @@ export class HammerGraphTemplates {
   }
 
   clear(): void {
-    for (const slot of this.beams.splice(0)) disposeBeam(slot);
+    for (const slot of this.lines.splice(0)) disposeRope(slot);
+    for (const slot of this.bars.splice(0)) disposeRope(slot);
     for (const slot of this.labels.splice(0)) dispose(slot.entity, "Disable");
   }
 }
@@ -95,19 +113,18 @@ function findTemplate(name: string): PointTemplate | undefined {
   return typeof template.ForceSpawn === "function" ? template : undefined;
 }
 
-function spawnBeam(template: PointTemplate): BeamSlot {
+function spawnRope(template: PointTemplate, names: typeof LINE_TEMPLATE): RopeSlot {
   const clones = template.ForceSpawn() ?? [];
   try {
-    if (clones.length !== 3) throw new Error(`ForceSpawn returned ${clones.length} entities, expected the beam and two endpoints`);
-    const beam = findClone(clones, "cs_graph_beam", "env_beam");
-    const start = findClone(clones, "cs_graph_beam_start", "info_target");
-    const end = findClone(clones, "cs_graph_beam_end", "info_target");
-    const suffix = cloneSuffix(beam.GetEntityName(), "cs_graph_beam");
-    if (!suffix || suffix !== cloneSuffix(start.GetEntityName(), "cs_graph_beam_start") ||
-      suffix !== cloneSuffix(end.GetEntityName(), "cs_graph_beam_end")) {
-      throw new Error(`turn off Preserve entity names on ${BEAM_TEMPLATE}; all three clones need the same &number suffix`);
+    if (clones.length !== 2) throw new Error(`ForceSpawn returned ${clones.length} entities, expected two rope endpoints`);
+    // move_rope is registered as an alias of keyframe_rope in CS2.
+    const start = findClone(clones, names.start, ["move_rope", "keyframe_rope"]);
+    const end = findClone(clones, names.end, ["keyframe_rope"]);
+    const suffix = cloneSuffix(start.GetEntityName(), names.start);
+    if (!suffix || suffix !== cloneSuffix(end.GetEntityName(), names.end)) {
+      throw new Error(`both endpoints need the same &number suffix; turn off Preserve entity names on ${names.name}`);
     }
-    return { beam, start, end, visible: false };
+    return { start, end };
   } catch (error) {
     disposeClones(clones);
     throw error;
@@ -118,20 +135,24 @@ function spawnLabel(template: PointTemplate): LabelSlot {
   const clones = template.ForceSpawn() ?? [];
   try {
     if (clones.length !== 1) throw new Error(`ForceSpawn returned ${clones.length} entities, expected one label`);
-    return { entity: findClone(clones, "cs_graph_label", "point_worldtext"), visible: false };
+    return { entity: findClone(clones, "cs_graph_label", ["point_worldtext"]), visible: false };
   } catch (error) {
     disposeClones(clones);
     throw error;
   }
 }
 
-function findClone(clones: readonly Entity[], name: string, classname: string): Entity {
+function findClone(clones: readonly Entity[], name: string, classnames: readonly string[]): Entity {
   const matches = clones.filter((entity) =>
-    entity?.IsValid() && entity.GetClassName() === classname && cloneSuffix(entity.GetEntityName(), name) !== null,
+    entity?.IsValid() && classnames.includes(entity.GetClassName()) && cloneSuffix(entity.GetEntityName(), name) !== null,
   );
   const [match] = matches;
   if (matches.length !== 1 || !match) {
-    throw new Error(`expected one ${classname} clone named ${name} in the ForceSpawn result`);
+    const actual = clones.map((entity) => {
+      if (!entity?.IsValid()) return "<invalid>";
+      return `${entity.GetClassName()}/${entity.GetEntityName() || "<unnamed>"}`;
+    }).join(", ");
+    throw new Error(`expected one ${classnames.join("/")} clone named ${name}; ForceSpawn returned ${actual}`);
   }
   return match;
 }
@@ -142,17 +163,11 @@ function cloneSuffix(actual: string, base: string): string | null {
   return actual.startsWith(base) && /^&\d+$/.test(suffix) ? suffix : null;
 }
 
-function updateBeam(slot: BeamSlot, stroke: WorldStroke): void {
-  const { beam, start, end, previous } = slot;
-  if (!previous || !sameVector(previous.start, stroke.start)) {
-    start.Teleport({ position: stroke.start });
-    beam.Teleport({ position: stroke.start });
-  }
+function updateRope(slot: RopeSlot, stroke: WorldStroke): void {
+  const { start, end, previous } = slot;
+  if (!previous || !sameVector(previous.start, stroke.start)) start.Teleport({ position: stroke.start });
   if (!previous || !sameVector(previous.end, stroke.end)) end.Teleport({ position: stroke.end });
-  if (previous?.width !== stroke.width) beam.FireInput({ input: "Width", value: stroke.width });
-  if (previous?.color !== stroke.color) beam.FireInput({ input: "Color", value: parseColor(stroke.color) });
-  if (!slot.visible) beam.FireInput({ input: "TurnOn" });
-  slot.visible = true;
+  if (previous?.color !== stroke.color) start.FireInput({ input: "Color", value: parseColor(stroke.color) });
   slot.previous = stroke;
 }
 
@@ -189,12 +204,7 @@ function sameAngles(a: QAngle, b: QAngle): boolean {
   return a.pitch === b.pitch && a.yaw === b.yaw && a.roll === b.roll;
 }
 
-function beamIsValid({ beam, start, end }: BeamSlot): boolean {
-  return beam.IsValid() && start.IsValid() && end.IsValid();
-}
-
-function disposeBeam({ beam, start, end }: BeamSlot): void {
-  dispose(beam, "TurnOff");
+function disposeRope({ start, end }: RopeSlot): void {
   dispose(start);
   dispose(end);
 }
@@ -205,7 +215,7 @@ function disposeClones(clones: readonly Entity[]): void {
   }
 }
 
-function dispose(entity: Entity | undefined, disable?: "TurnOff" | "Disable"): void {
+function dispose(entity: Entity | undefined, disable?: "Disable"): void {
   if (disable) {
     try {
       if (entity?.IsValid()) entity.FireInput({ input: disable });

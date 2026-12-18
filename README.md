@@ -70,7 +70,7 @@ Hammer에서 `F9`로 맵과 리소스를 빌드한 뒤 Tools 모드에서 CT로 
 
 ## 벽면 그래프
 
-벽면 그래프는 Hammer에서 맵에 포함한 `point_template`을 복제해 그립니다. 빔의 양쪽 끝에 연결된 `info_target`을 스크립트가 옮겨 선과 막대를 갱신하며, 축 숫자와 범례에는 월드 텍스트를 씁니다. 빔 재질은 기본 게임의 `materials/sprites/white.vmat`입니다. [Valve의 빔 정의](https://github.com/SteamTracking/GameTracking-CS2/blob/980913a311f4f425dc4fdd2f01571d135aa04472/game/core/base.fgd#L1471-L1536) · [Valve의 `point_template` 정의](https://github.com/SteamTracking/GameTracking-CS2/blob/980913a311f4f425dc4fdd2f01571d135aa04472/game/core/base.fgd#L4130-L4183)
+CS2 전용 `csgo.fgd`가 `env_beam`을 제외하므로 기본 CS2 Hammer에서는 해당 클래스를 선택할 수 없습니다. 벽면 그래프는 `point_template`으로 `move_rope`와 `keyframe_rope` 쌍을 복제해 선과 막대를 그립니다. 스크립트가 각 끝점의 위치를 갱신하고, 축 숫자와 범례는 `point_worldtext`로 표시합니다. [CS2의 클래스 제외 목록](https://github.com/SteamTracking/GameTracking-CS2/blob/980913a311f4f425dc4fdd2f01571d135aa04472/game/csgo/csgo.fgd#L53-L75) · [Valve의 로프 엔티티 정의](https://github.com/SteamTracking/GameTracking-CS2/blob/980913a311f4f425dc4fdd2f01571d135aa04472/game/core/base.fgd#L2941-L2988)
 
 ### Hammer 배치
 
@@ -89,28 +89,32 @@ Hammer에서 `F9`로 맵과 리소스를 빌드한 뒤 Tools 모드에서 CT로 
 | 속도 | `wt_speed_graph_bl` | `wt_speed_graph_br` | `wt_speed_graph_tl` |
 | 전환 | `wt_timing_histogram_bl` | `wt_timing_histogram_br` | `wt_timing_histogram_tl` |
 
-세 점을 벽보다 몇 유닛 앞의 같은 평면에 둡니다. 어두운 단색 배경에서 빔과 라벨이 잘 보입니다.
+세 점을 벽보다 몇 유닛 앞의 같은 평면에 둡니다. 어두운 단색 배경에서 선과 라벨이 잘 보입니다.
 
 ### 두 그래프가 공유하는 템플릿
 
-벽면의 `wt_*` 엔티티와 기준점에 더해, 아래 여섯 엔티티를 맵에 한 세트만 추가합니다. 표 순서대로 원본 네 개를 먼저 만들고, 두 `point_template`의 **Template** 항목에 원본을 연결합니다. 템플릿 원본은 사격 구역 밖에 모아도 됩니다. `cs_graph_beam_start`와 `cs_graph_beam_end`는 서로 다른 위치에 둡니다.
+벽면에 이미 배치한 `wt_*` 엔티티와 기준점을 재사용합니다. 아래 여덟 엔티티는 맵 전체에 한 세트만 배치합니다. 사격 구역 밖의 맵 내부에 모아 두고, 각 로프 쌍의 시작점과 끝점은 서로 다른 위치에 둡니다. `cs_graph_label`과 `cs_graph_label_template`을 만들어 뒀다면 그대로 재사용합니다.
 
 | 이름 | 클래스 | Hammer 설정 |
 | --- | --- | --- |
-| `cs_graph_beam_start` | `info_target` | **Transmit to client (respect PVS)** 체크 |
-| `cs_graph_beam_end` | `info_target` | **Transmit to client (respect PVS)** 체크 |
-| `cs_graph_beam` | `env_beam` | **Start Entity** `cs_graph_beam_start`, **Ending Entity** `cs_graph_beam_end`, **Sprite Name** `materials/sprites/white.vmat`, **Life** `0`, **Brightness** `255`, **Noise Amplitude**, **Texture Scroll Rate**, **Damage** 모두 `0`. **Start On**은 해제 |
+| `cs_graph_line_start` | `move_rope` | **Next KeyFrame** `cs_graph_line_end`, **Width (1-64)** `1` |
+| `cs_graph_line_end` | `keyframe_rope` | **Next KeyFrame** 비움, **Width (1-64)** `1` |
+| `cs_graph_bar_start` | `move_rope` | **Next KeyFrame** `cs_graph_bar_end`, **Width (1-64)** `8` |
+| `cs_graph_bar_end` | `keyframe_rope` | **Next KeyFrame** 비움, **Width (1-64)** `8` |
 | `cs_graph_label` | `point_worldtext` | **Message**에 임시 글자 입력. **Horizontal Justify**와 **Vertical Justify**는 Center, **Draw Fullbright**는 Yes, **Start Enabled**는 No. 예시 글꼴 `Arial`, **Font Size** `20`, **World Units Per Pixel** `0.25` |
-| `cs_graph_beam_template` | `point_template` | **Template 1** `cs_graph_beam`, **Template 2** `cs_graph_beam_start`, **Template 3** `cs_graph_beam_end` |
+| `cs_graph_line_template` | `point_template` | **Template 1** `cs_graph_line_start`, **Template 2** `cs_graph_line_end` |
+| `cs_graph_bar_template` | `point_template` | **Template 1** `cs_graph_bar_start`, **Template 2** `cs_graph_bar_end` |
 | `cs_graph_label_template` | `point_template` | **Template 1** `cs_graph_label` |
 
-두 `point_template` 모두 **Asynchronous Spawn**을 No로 두고, Spawnflags의 **Don't remove template entities**와 **Preserve entity names (Don't do name fixup)**를 해제합니다. 특히 **Preserve entity names**를 해제해야 빔 복제본마다 자신의 시작점과 끝점이 연결됩니다.
+네 로프 엔티티에서 **Type**을 `Rigid`, **Slack**을 `0`으로 설정하고 Spawnflags의 **Auto Resize**를 체크합니다. **Collide with world**, **Start Dangling**, **Breakable**, **Use Wind**는 `No`로 둡니다. **Rope Material**에는 기본 게임의 `cable/csgo_cable_tintable.vmat`을 지정할 수 있습니다. 선과 막대의 폭은 Hammer에서 설정하며, 표의 막대 폭 `8`은 가로 240유닛 벽면을 기준으로 합니다.
 
-`npm run build`로 만든 `maps/scripts/main.js`를 애드온의 `content/csgo_addons/<addon_name>/maps/scripts/main.js`에 복사합니다. 맵을 저장하고 `F9`로 빌드해 실행한 뒤, 한 발 쏘거나 A/D 전환을 합니다. VConsole에 `native graph entities ready (Hammer point_template)`가 출력되면 그래프 엔티티가 연결된 것입니다. `using text fallback`이 출력되면 같은 줄에 적힌 템플릿 이름과 설정을 확인합니다.
+세 `point_template` 모두 **Asynchronous Spawn**을 No로 두고, Spawnflags의 **Don't remove template entities**와 **Preserve entity names (Don't do name fixup)**를 해제합니다. **Preserve entity names**를 해제해야 각 로프 복제본의 시작점에 같은 복제본의 끝점이 연결됩니다. [Valve의 `point_template` 정의](https://github.com/SteamTracking/GameTracking-CS2/blob/980913a311f4f425dc4fdd2f01571d135aa04472/game/core/base.fgd#L4130-L4183)
+
+`npm run build`로 만든 `maps/scripts/main.js`를 애드온의 `content/csgo_addons/<addon_name>/maps/scripts/main.js`에 복사합니다. 맵을 저장하고 `F9`로 빌드해 실행한 뒤, 한 발 쏘거나 A/D 전환을 합니다. VConsole의 `native graph entities ready (Hammer rope templates)`는 스크립트가 로프와 라벨 복제본을 받아 배치했다는 뜻입니다. `using text fallback`이 출력되면 같은 줄에 적힌 템플릿 이름과 설정을 확인합니다.
 
 ### 표시 내용
 
-- **속도**는 발사나 완료된 전환 전 31틱과 후 8틱의 수평 속도를 선형 축에 그립니다. 연속 표본 사이를 실선으로 연결하고 빠진 틱에서는 선을 끊습니다. 노란색은 `15 u/s` 정지 기준, 민트색은 무기·스코프별 정확도 기준입니다. 빨간 `X`는 빗나간 발, 녹색 `O`는 연습 봇에 명중한 발, 보라색 눈금은 반대 방향 키를 누른 틱입니다.
+- **속도**는 발사나 완료된 전환 전 31틱과 후 8틱의 수평 속도를 선형 축에 그립니다. 연속 표본 사이를 실선으로 연결하고 빠진 틱에서는 선을 끊습니다. `Stop`은 `15 u/s` 정지 기준, `Accuracy`는 무기·스코프별 정확도 기준입니다. `X`는 빗나간 발, `O`는 연습 봇에 명중한 발, 짧은 세로 눈금은 반대 방향 키를 누른 틱입니다.
 - **히스토그램**은 발사 여부와 관계없이 완료된 A/D 전환을 셉니다. 가운데 `PERFECT`는 0틱, 왼쪽 `OVERLAP`과 오른쪽 `UNDERLAP`은 `-7`부터 `+7`까지 1틱마다 한 막대를 사용합니다. 더 큰 편차는 양끝에 모이며 막대 위 숫자가 해당 구간의 정확한 횟수입니다. `!history` 또는 HUD 설정으로 최근 시도 범위를 바꿉니다.
 
 두 그래프는 최근 전환·발사나 범위 설정을 한 플레이어의 데이터를 공유합니다. `!reset`은 해당 기록을 비우고 HUD 및 범위 설정을 유지합니다. 레인 이동과 리스폰은 새 속도 추적을 시작합니다. 기준점이나 템플릿을 읽을 수 없으면 같은 `point_worldtext` 엔티티에 문자 그래프를 표시합니다.
