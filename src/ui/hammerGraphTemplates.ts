@@ -6,8 +6,8 @@ type QAngle = ReturnType<Entity["GetAbsAngles"]>;
 export type WorldStroke = { start: Vector; end: Vector; color: string; bar?: boolean };
 export type WorldLabel = { origin: Vector; angles: QAngle; text: string; color?: string };
 
-type RopeSlot = { start: Entity; end: Entity; previous?: WorldStroke };
-type LabelSlot = { entity: Entity; visible: boolean; previous?: WorldLabel };
+type RopeSlot = { start: Entity; end: Entity; clones: readonly Entity[]; previous?: WorldStroke };
+type LabelSlot = { entity: Entity; clones: readonly Entity[]; visible: boolean; previous?: WorldLabel };
 
 const LINE_TEMPLATE = {
   name: "cs_graph_line_template",
@@ -63,14 +63,14 @@ export class HammerGraphTemplates {
         { names: BAR_TEMPLATE, template: barTemplate, slots: this.bars, group: strokes.filter(({ bar }) => bar === true) },
       ];
       for (const { slots, group } of groups) {
-        for (const slot of slots.splice(group.length)) disposeRope(slot);
+        for (const slot of slots.splice(group.length)) disposeClones(slot.clones);
       }
       for (const { names, template, slots, group } of groups) {
         for (const [index, stroke] of group.entries()) {
           context = `${names.name}, segment ${index + 1}`;
           let slot = slots[index];
           if (slot && (!slot.start.IsValid() || !slot.end.IsValid())) {
-            disposeRope(slot);
+            disposeClones(slot.clones);
             slot = undefined;
           }
           slot ??= spawnRope(template, names);
@@ -83,7 +83,10 @@ export class HammerGraphTemplates {
       for (const [index, label] of labels.entries()) {
         context = `${LABEL_TEMPLATE}, label ${index + 1}`;
         let slot = this.labels[index];
-        if (!slot?.entity.IsValid()) slot = spawnLabel(labelTemplate);
+        if (!slot?.entity.IsValid()) {
+          if (slot) disposeClones(slot.clones);
+          slot = spawnLabel(labelTemplate);
+        }
         this.labels[index] = slot;
         updateLabel(slot, label);
       }
@@ -99,9 +102,9 @@ export class HammerGraphTemplates {
   }
 
   clear(): void {
-    for (const slot of this.lines.splice(0)) disposeRope(slot);
-    for (const slot of this.bars.splice(0)) disposeRope(slot);
-    for (const slot of this.labels.splice(0)) dispose(slot.entity, "Disable");
+    for (const slot of this.lines.splice(0)) disposeClones(slot.clones);
+    for (const slot of this.bars.splice(0)) disposeClones(slot.clones);
+    for (const slot of this.labels.splice(0)) disposeClones(slot.clones, slot.entity);
   }
 }
 
@@ -114,17 +117,24 @@ function findTemplate(name: string): PointTemplate | undefined {
 }
 
 function spawnRope(template: PointTemplate, names: typeof LINE_TEMPLATE): RopeSlot {
-  const clones = template.ForceSpawn() ?? [];
+  const clones = [...new Set(template.ForceSpawn())];
   try {
-    if (clones.length !== 2) throw new Error(`ForceSpawn returned ${clones.length} entities, expected two rope endpoints`);
     // move_rope is registered as an alias of keyframe_rope in CS2.
     const start = findClone(clones, names.start, ["move_rope", "keyframe_rope"]);
     const end = findClone(clones, names.end, ["keyframe_rope"]);
-    const suffix = cloneSuffix(start.GetEntityName(), names.start);
-    if (!suffix || suffix !== cloneSuffix(end.GetEntityName(), names.end)) {
-      throw new Error(`both endpoints need the same &number suffix; turn off Preserve entity names on ${names.name}`);
+    const startName = start.GetEntityName();
+    const endName = end.GetEntityName();
+    const startSuffix = cloneSuffix(startName, names.start);
+    const endSuffix = cloneSuffix(endName, names.end);
+    if (!startSuffix || !endSuffix) {
+      throw new Error(`expected name fixup for ${startName} and ${endName}; turn off Preserve entity names on ${names.name}`);
     }
-    return { start, end };
+    // Hammer documents a common instance suffix for its ampersand format.
+    if (startSuffix.startsWith("&") && endSuffix.startsWith("&") && startSuffix !== endSuffix) {
+      throw new Error(`expected matching template instance suffixes for ${startName} and ${endName}`);
+    }
+    // Keep any other entities in this spawn alive with the endpoints.
+    return { start, end, clones };
   } catch (error) {
     disposeClones(clones);
     throw error;
@@ -132,10 +142,9 @@ function spawnRope(template: PointTemplate, names: typeof LINE_TEMPLATE): RopeSl
 }
 
 function spawnLabel(template: PointTemplate): LabelSlot {
-  const clones = template.ForceSpawn() ?? [];
+  const clones = [...new Set(template.ForceSpawn())];
   try {
-    if (clones.length !== 1) throw new Error(`ForceSpawn returned ${clones.length} entities, expected one label`);
-    return { entity: findClone(clones, "cs_graph_label", ["point_worldtext"]), visible: false };
+    return { entity: findClone(clones, "cs_graph_label", ["point_worldtext"]), clones, visible: false };
   } catch (error) {
     disposeClones(clones);
     throw error;
@@ -151,7 +160,7 @@ function findClone(clones: readonly Entity[], name: string, classnames: readonly
     const actual = clones.map((entity) => {
       if (!entity?.IsValid()) return "<invalid>";
       return `${entity.GetClassName()}/${entity.GetEntityName() || "<unnamed>"}`;
-    }).join(", ");
+    }).join(", ") || "no entities";
     throw new Error(`expected one ${classnames.join("/")} clone named ${name}; ForceSpawn returned ${actual}`);
   }
   return match;
@@ -160,7 +169,7 @@ function findClone(clones: readonly Entity[], name: string, classnames: readonly
 function cloneSuffix(actual: string, base: string): string | null {
   if (actual === base) return "";
   const suffix = actual.slice(base.length);
-  return actual.startsWith(base) && /^&\d+$/.test(suffix) ? suffix : null;
+  return actual.startsWith(base) && /^[&_]\d+$/.test(suffix) ? suffix : null;
 }
 
 function updateRope(slot: RopeSlot, stroke: WorldStroke): void {
@@ -204,14 +213,9 @@ function sameAngles(a: QAngle, b: QAngle): boolean {
   return a.pitch === b.pitch && a.yaw === b.yaw && a.roll === b.roll;
 }
 
-function disposeRope({ start, end }: RopeSlot): void {
-  dispose(start);
-  dispose(end);
-}
-
-function disposeClones(clones: readonly Entity[]): void {
-  for (const entity of new Set(clones)) {
-    dispose(entity);
+function disposeClones(clones: readonly Entity[], visibleLabel?: Entity): void {
+  for (const entity of clones) {
+    dispose(entity, entity === visibleLabel ? "Disable" : undefined);
   }
 }
 
