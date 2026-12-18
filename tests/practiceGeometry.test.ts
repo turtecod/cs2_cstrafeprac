@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { SpeedTrace } from "../src/core/practiceHistory";
-import { buildHistogramPlot, buildSpeedPlot, type GraphPoint, type PracticePlot } from "../src/ui/practiceGeometry";
+import {
+  buildHistogramPlot, buildSpeedPlot, speedPlotCeiling, type GraphPoint, type PracticePlot,
+} from "../src/ui/practiceGeometry";
 
 const plotLeft = 0.12;
 const plotRight = 0.96;
@@ -88,11 +90,11 @@ test("speed references, counter press, and shot symbols use their exact data coo
     assert.equal(reference.color, labelWithText(plot, text).color);
   }
 
-  const zeroTick = tickX(141);
-  assert.ok(near(labelWithText(plot, "-31").position.x, plotLeft));
-  assert.ok(plot.labels.some((label) => label.text === "0" && near(label.position.x, zeroTick)));
-  assert.ok(near(labelWithText(plot, "+8").position.x, plotRight));
-  strokeBetween(plot, { x: zeroTick, y: plotBottom }, { x: zeroTick, y: plotTop });
+  assert.ok(near(labelWithText(plot, "39").position.x, plotLeft));
+  assert.ok(near(labelWithText(plot, "20").position.x, tickX(129)));
+  assert.ok(plot.labels.some((label) => label.text === "0" && near(label.position.x, plotRight)));
+  labelWithText(plot, "Ticks ago");
+  strokeBetween(plot, { x: plotRight, y: plotBottom }, { x: plotRight, y: plotTop });
 
   const counterColor = labelWithText(plot, "| Counter key").color;
   const counter = plot.strokes.filter((stroke) => stroke.color === counterColor);
@@ -120,6 +122,21 @@ test("speed references, counter press, and shot symbols use their exact data coo
   const y = ring.map(({ start }) => start.y);
   assert.ok(near((Math.min(...x) + Math.max(...x)) / 2, tickX(140)));
   assert.ok(near((Math.min(...y) + Math.max(...y)) / 2, speedY(30)));
+});
+
+test("the shared speed ceiling accounts for the rolling window and actual shot speed", () => {
+  const trace: SpeedTrace = {
+    startTick,
+    endTick,
+    threshold: 73.1,
+    samples: [{ tick: startTick - 1, speed: 900 }, { tick: endTick, speed: 255 }],
+    counterTicks: [],
+    shots: [{ tick: endTick, speed: 312, hit: false }],
+  };
+  assert.equal(speedPlotCeiling(null), 250);
+  assert.equal(speedPlotCeiling(trace), 350);
+  labelWithText(buildSpeedPlot(trace), "350");
+  labelWithText(buildSpeedPlot(null), "Waiting for speed samples.");
 });
 
 test("native histogram marks signed bins as bars using only the requested recent attempts", () => {

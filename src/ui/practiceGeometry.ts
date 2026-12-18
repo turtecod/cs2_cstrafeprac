@@ -1,7 +1,6 @@
 import {
   HISTOGRAM_TAIL_BUCKET,
   HISTOGRAM_TICK_RADIUS,
-  SPEED_POST_TICKS,
   SPEED_WINDOW_TICKS,
   timingHistogram,
   type SpeedTrace,
@@ -58,6 +57,20 @@ const palette = {
 
 type ShotMarker = SpeedTrace["shots"][number];
 
+export function speedPlotCeiling(trace: SpeedTrace | null): number {
+  let peak = 250;
+  if (trace) {
+    if (trace.threshold !== null && isSpeed(trace.threshold)) peak = Math.max(peak, trace.threshold);
+    for (const points of [trace.samples, trace.shots]) {
+      for (const { tick, speed } of points) {
+        if (tick >= trace.startTick && tick <= trace.endTick && isSpeed(speed)) peak = Math.max(peak, speed);
+      }
+    }
+  }
+  const roundedPeak = Math.ceil(peak / 50) * 50;
+  return Number.isFinite(roundedPeak) ? roundedPeak : peak;
+}
+
 export function buildSpeedPlot(trace: SpeedTrace | null): PracticePlot {
   const labels = [label(plotCenter, 0.94, "HORIZONTAL SPEED (u/s)")];
   const strokes: GraphStroke[] = [];
@@ -66,30 +79,25 @@ export function buildSpeedPlot(trace: SpeedTrace | null): PracticePlot {
     !trace || !Number.isSafeInteger(trace.startTick) || !Number.isSafeInteger(trace.endTick) ||
     intervals < 0 || intervals >= SPEED_WINDOW_TICKS
   ) {
-    labels.push(label(plotCenter, 0.55, "Waiting for a shot or a completed A/D switch.", palette.subdued));
+    labels.push(label(plotCenter, 0.55, "Waiting for speed samples.", palette.subdued));
     return { strokes, labels };
   }
 
   const { startTick, endTick, threshold } = trace;
   const validTick = (tick: number) => Number.isInteger(tick) && tick >= startTick && tick <= endTick;
-  const anchor = Math.max(startTick, endTick - SPEED_POST_TICKS);
   const x = (tick: number) => plotLeft + (tick - startTick) / Math.max(1, intervals) * plotWidth;
   const samples = new Map<number, number>();
   const shots = new Map<number, ShotMarker>();
   const accurate = threshold !== null && isSpeed(threshold) ? threshold : null;
-  let peak = Math.max(250, accurate ?? 0);
   for (const sample of trace.samples) {
     if (!validTick(sample.tick) || !isSpeed(sample.speed)) continue;
     samples.set(sample.tick, sample.speed);
-    peak = Math.max(peak, sample.speed);
   }
   for (const shot of trace.shots) {
     if (!validTick(shot.tick) || !isSpeed(shot.speed)) continue;
     if (!shots.get(shot.tick)?.hit || shot.hit) shots.set(shot.tick, shot);
-    peak = Math.max(peak, shot.speed);
   }
-  const roundedPeak = Math.ceil(peak / 50) * 50;
-  const top = Number.isFinite(roundedPeak) ? roundedPeak : peak;
+  const top = speedPlotCeiling(trace);
   const y = (speed: number) => plotBottom + speed / top * plotHeight;
 
   for (let index = 0; index <= 5; index++) {
@@ -100,7 +108,7 @@ export function buildSpeedPlot(trace: SpeedTrace | null): PracticePlot {
   }
   strokes.push(
     line(plotLeft, plotBottom, plotLeft, plotTop, palette.axis),
-    line(x(anchor), plotBottom, x(anchor), plotTop, palette.axis),
+    line(x(endTick), plotBottom, x(endTick), plotTop, palette.axis),
     line(plotLeft, y(PERFECT_STOP_SPEED), plotRight, y(PERFECT_STOP_SPEED), palette.stop),
   );
   if (accurate !== null) {
@@ -127,11 +135,12 @@ export function buildSpeedPlot(trace: SpeedTrace | null): PracticePlot {
     if (strokes.length + marker.length <= maxStrokes) strokes.push(...marker);
   }
 
-  for (const tick of new Set([startTick, anchor, endTick])) {
-    labels.push(label(x(tick), 0.165, signed(tick - anchor), palette.subdued));
+  const middleTick = startTick + Math.floor(intervals / 2);
+  for (const tick of new Set([startTick, middleTick, endTick])) {
+    labels.push(label(x(tick), 0.165, String(endTick - tick), palette.subdued));
   }
   labels.push(
-    label(0.43, 0.165, "Ticks from latest action", palette.subdued),
+    label(0.73, 0.165, "Ticks ago", palette.subdued),
     label(0.23, 0.093, "X Shot miss", palette.miss),
     label(0.50, 0.093, "O Shot hit", palette.hit),
     label(0.78, 0.093, "| Counter key", palette.counter),

@@ -1,5 +1,5 @@
 import type { CSPlayerPawn } from "cs_script/point_script";
-import { MAX_HISTORY_LIMIT } from "../core/practiceHistory";
+import { isHistoryLimit } from "../core/practiceHistory";
 import type { PracticeMode } from "./botManager";
 
 const weaponCommands = {
@@ -30,7 +30,7 @@ export function parseChatCommand(text: string): PracticeCommand | undefined {
   if (command === "!history" || command.startsWith("!history ")) {
     const value = command.slice("!history".length).trim();
     const limit = Number(value);
-    return { type: "history", limit: /^\d+$/.test(value) && limit >= 1 && limit <= MAX_HISTORY_LIMIT ? limit : null };
+    return { type: "history", limit: /^\d+$/.test(value) && isHistoryLimit(limit) ? limit : null };
   }
   switch (command) {
     case "!lane": return { type: "lane", lane: "open" };

@@ -68,10 +68,11 @@ test("the speed chart aligns sample, miss, hit, and counter-key markers by tick"
   const keyPlot = plotRow(rows, "key");
   assert.equal(keyPlot[29], "C");
   assert.equal(keyPlot[31], "C");
-  const timeAxis = plotRow(rows, "tick");
-  assert.ok(timeAxis.startsWith("-31"));
-  assert.equal(timeAxis[31], "0");
-  assert.ok(timeAxis.endsWith("+8"));
+  const timeAxis = plotRow(rows, "t ago");
+  assert.ok(timeAxis.startsWith("39"));
+  assert.equal(timeAxis.slice(19, 21), "20");
+  assert.equal(timeAxis[39], "0");
+  assert.match(formatSpeedGraph(null), /Waiting for speed samples/);
 });
 
 test("consecutive samples form a step line with a gap across unsampled ticks", () => {
