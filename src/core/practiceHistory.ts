@@ -2,11 +2,18 @@ export const DEFAULT_HISTORY_LIMIT = 30;
 export const HISTORY_LIMIT_OPTIONS = [15, 30, 50, 100] as const;
 export const MAX_HISTORY_LIMIT = 200;
 export const SPEED_WINDOW_TICKS = 40;
+export const SPEED_REFRESH_OPTIONS = [1, 2, 4] as const;
+export type SpeedRefreshTicks = (typeof SPEED_REFRESH_OPTIONS)[number];
+export const DEFAULT_SPEED_REFRESH_TICKS: SpeedRefreshTicks = 4;
 export const HISTOGRAM_TICK_RADIUS = 7;
 export const HISTOGRAM_TAIL_BUCKET = HISTOGRAM_TICK_RADIUS + 1;
 
 export function isHistoryLimit(value: number): value is (typeof HISTORY_LIMIT_OPTIONS)[number] {
   return HISTORY_LIMIT_OPTIONS.some((limit) => limit === value);
+}
+
+export function isSpeedRefreshTicks(value: number): value is SpeedRefreshTicks {
+  return SPEED_REFRESH_OPTIONS.some((ticks) => ticks === value);
 }
 
 export function timingHistogram(attempts: readonly number[], historyLimit: number) {

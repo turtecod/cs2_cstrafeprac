@@ -1,5 +1,11 @@
 import { Console, CustomHudLayout, Entities, type Entity } from "cs_script/point_script";
-import { HISTORY_LIMIT_OPTIONS, type PracticeHistory, type SpeedTrace } from "../core/practiceHistory";
+import {
+  HISTORY_LIMIT_OPTIONS,
+  SPEED_REFRESH_OPTIONS,
+  type PracticeHistory,
+  type SpeedRefreshTicks,
+  type SpeedTrace,
+} from "../core/practiceHistory";
 import type { ShotGrade, ShotResult } from "../core/shotAnalyzer";
 import type { CounterStrafeTimingSummary, StatsBucketSummary, StatsSummary } from "../core/statsManager";
 import type { ShotTransition, TransitionType } from "../core/strafeTracker";
@@ -40,6 +46,8 @@ export interface ShotFeedback {
 
 interface GraphSettings {
   speedGraphEnabled: boolean;
+  speedRefreshTicks: SpeedRefreshTicks;
+  frozenSpeedTrace: SpeedTrace | null | undefined;
   histogramEnabled: boolean;
   historyLimit: number;
 }
@@ -95,7 +103,7 @@ export class HudController {
   renderSession(
     slot: number,
     mode: PracticeMode,
-    { details, advancedEnabled, speedGraphEnabled, histogramEnabled, historyLimit }:
+    { details, advancedEnabled, speedGraphEnabled, speedRefreshTicks, frozenSpeedTrace, histogramEnabled, historyLimit }:
       GraphSettings & { details: boolean; advancedEnabled: boolean },
     stats: StatsSummary,
     latest: ShotFeedback | null,
@@ -108,6 +116,12 @@ export class HudController {
     this.toggle(slot, "SpeedGraphOverlay", "is-hidden", !speedGraphEnabled);
     this.toggle(slot, "HistogramOverlay", "is-hidden", !histogramEnabled);
     this.label(slot, "SpeedGraphSetting", "speed_graph_setting", speedGraphEnabled ? "ON" : "OFF");
+    const speedPaused = frozenSpeedTrace !== undefined;
+    this.toggle(slot, "SpeedGraphPaused", "is-hidden", !speedPaused);
+    this.label(slot, "SpeedPauseSetting", "speed_pause_setting", speedPaused ? "RESUME" : "PAUSE");
+    for (const interval of SPEED_REFRESH_OPTIONS) {
+      this.toggle(slot, `SpeedRefresh${interval}`, "is-selected", interval === speedRefreshTicks);
+    }
     this.label(slot, "HistogramSetting", "histogram_setting", histogramEnabled ? "ON" : "OFF");
     this.label(slot, "HistorySetting", "history_setting", String(historyLimit));
     for (const limit of HISTORY_LIMIT_OPTIONS) this.toggle(slot, `History${limit}`, "is-selected", limit === historyLimit);
@@ -126,26 +140,29 @@ export class HudController {
     this.label(slot, "HitText", "hit_text", [notice, timing].filter(Boolean).join("  ·  "));
   }
 
-  renderGraphOverlays(
+  renderSpeedGraphOverlay(slot: number, trace: SpeedTrace | null): void {
+    if (this.activeLayout && this.changed(slot, "plot/speed", speedPlotKey(trace))) {
+      renderSpeedOverlay(this.graphView(slot), trace);
+    }
+  }
+
+  renderHistogramOverlay(
     slot: number,
-    { speedGraphEnabled, histogramEnabled, historyLimit, history }: GraphSettings & { history: PracticeHistory },
+    { histogramEnabled, historyLimit, history }: Pick<GraphSettings, "histogramEnabled" | "historyLimit"> & { history: PracticeHistory },
   ): void {
-    if (!this.activeLayout || !(speedGraphEnabled || histogramEnabled)) return;
-    const view: GraphHudView = {
+    if (!this.activeLayout || !histogramEnabled) return;
+    const attempts = history.recentAttempts(historyLimit);
+    if (this.changed(slot, "plot/histogram", JSON.stringify([historyLimit, attempts]))) {
+      renderHistogramOverlay(this.graphView(slot), attempts, historyLimit);
+    }
+  }
+
+  private graphView(slot: number): GraphHudView {
+    return {
       toggle: (panel, name, enabled) => this.toggle(slot, panel, name, enabled),
       select: (panel, name, group) => this.select(slot, panel, name, group),
       label: (panel, variable, value) => this.label(slot, panel, variable, value),
     };
-    if (speedGraphEnabled) {
-      const trace = history.speedTrace();
-      if (this.changed(slot, "plot/speed", speedPlotKey(trace))) renderSpeedOverlay(view, trace);
-    }
-    if (histogramEnabled) {
-      const attempts = history.recentAttempts(historyLimit);
-      if (this.changed(slot, "plot/histogram", JSON.stringify([historyLimit, attempts]))) {
-        renderHistogramOverlay(view, attempts, historyLimit);
-      }
-    }
   }
 
   publishShot(playerName: string, feedback: ShotFeedback): void {
@@ -169,11 +186,14 @@ export class HudController {
     this.entity("wt_stats")?.FireInput({ input: "SetMessage", value: worldText(lines) });
   }
 
-  publishGraphs(attempts: readonly number[], historyLimit: number, trace: SpeedTrace | null): void {
+  publishHistogramGraph(attempts: readonly number[], historyLimit: number): void {
     this.publishGraph("wt_timing_histogram", this.histogramGraph, JSON.stringify([historyLimit, attempts]),
       () => buildHistogramPlot(attempts, historyLimit), () => formatTimingHistogram(attempts, historyLimit));
-    this.publishGraph("wt_speed_graph", this.speedGraph, speedPlotKey(trace),
-      () => buildSpeedPlot(trace), () => formatSpeedGraph(trace));
+  }
+
+  publishSpeedGraph(trace: SpeedTrace | null, speedPaused: boolean): void {
+    this.publishGraph("wt_speed_graph", this.speedGraph, `${speedPaused}/${speedPlotKey(trace)}`,
+      () => buildSpeedPlot(trace, speedPaused), () => formatSpeedGraph(trace, speedPaused));
   }
 
   clearNativeGraphs(): void {

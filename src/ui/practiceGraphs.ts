@@ -64,8 +64,8 @@ const strokeMask = left | right | up | down;
 const solidStrokes = "■═══║╝╚╩║╗╔╦║╣╠╬";
 const asciiStrokes = "*--=|+++|+++|+++";
 
-export function formatSpeedGraph(trace: SpeedTrace | null): string {
-  const title = "SPEED u/s";
+export function formatSpeedGraph(trace: SpeedTrace | null, paused = false): string {
+  const title = paused ? "SPEED u/s [PAUSED]" : "SPEED u/s";
   if (!trace) return `${title}\nWaiting for speed samples.`;
 
   const { startTick, threshold } = trace;

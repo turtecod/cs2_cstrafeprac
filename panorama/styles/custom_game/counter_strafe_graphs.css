@@ -35,6 +35,10 @@
     font-weight: bold;
 }
 
+.GraphCard .SpeedPaused {
+    color: #ffcf87;
+}
+
 .GraphCard .GraphAxisLabel {
     color: #a3b5c0;
     font-size: 12px;
