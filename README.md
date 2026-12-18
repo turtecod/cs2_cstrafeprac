@@ -28,8 +28,8 @@ CS2가 설치되지 않은 빌드 환경에서는 `npm run types:valve`를 실�
 | `cs_practice_hud` | `custom_hud_layout` | `layout`에 `panorama/layout/custom_game/counter_strafe_hud.vxml` 연결 |
 | `wt_feedback` | `point_worldtext` | 최근 사격의 속도, 등급, 키 전환 및 반응 시간 |
 | `wt_stats` | `point_worldtext` | 최근 사격자의 세션 요약. 벽면에 표시하려면 Hammer에서 텍스트 엔티티를 배치 |
-| `wt_timing_histogram` | `point_worldtext` | 선택한 최근 A/D 전환의 틱별 히스토그램 |
-| `wt_speed_graph` | `point_worldtext` | 40틱 속도 기록, 정지·정확도 기준선과 발사·전환 표시 |
+| `wt_timing_histogram` | `point_worldtext` | 히스토그램 라벨 방향과 문자 표시를 위한 기준 엔티티 |
+| `wt_speed_graph` | `point_worldtext` | 속도 그래프 라벨 방향과 문자 표시를 위한 기준 엔티티 |
 | `snd_perfect` | `point_soundevent` | `PERFECT STOP`과 `PERFECT` 키 전환을 함께 달성했을 때 재생 |
 | `snd_fail` | `point_soundevent` | 이동 중 또는 공중 사격 시 재생 |
 | `spawn_lane_open` | `info_teleport_destination` | 오픈 레인 시작점 |
@@ -70,11 +70,25 @@ Hammer에서 `F9`로 맵과 리소스를 빌드한 뒤 Tools 모드에서 CT로 
 
 ## 벽면 그래프
 
-Hammer에서 `wt_timing_histogram`과 `wt_speed_graph`를 벽 앞에 배치합니다. 두 `point_worldtext`의 `font_name`에는 `Courier New`, `Liberation Mono`, `DejaVu Sans Mono`처럼 선과 블록 문자를 지원하는 고정폭 글꼴을 지정합니다. 왼쪽·상단 정렬과 고정 방향(`reorient_mode = 0`)을 사용합니다. 벽에 무늬가 많거나 조명이 어두우면 어두운 단색 패널, 밝은 글자색(`color = 235 244 255 255`), `fullbright = 1`을 함께 사용합니다. 인게임에서 사격 위치 기준으로 글자 크기와 열 정렬을 확인합니다.
+CS2 Workshop의 `cs_script`는 맵에 `env_beam` 엔티티를 생성할 수 있습니다. 이 프로젝트는 기본 게임의 `materials/sprites/white.vmat`을 빔 재질로 사용합니다. 그래프의 선과 막대는 배치된 빔이 그리며, 축 숫자와 범례에는 일반 텍스트를 씁니다. Blender나 이미지 편집기로 배경 패널을 꾸밀 수 있지만 두 그래프의 실시간 표시에는 Hammer와 이 애드온만 있으면 됩니다. [Valve의 빔 정의](https://github.com/SteamTracking/GameTracking-CS2/blob/980913a311f4f425dc4fdd2f01571d135aa04472/game/core/base.fgd#L1471-L1536) · [기본 게임 재질 목록](https://github.com/SteamTracking/GameTracking-CS2/blob/980913a311f4f425dc4fdd2f01571d135aa04472/game/csgo/pak01_dir.txt)
 
-- **전환 히스토그램**은 사격 없이도 완료된 `OVERLAP`·`PERFECT`·`UNDERLAP`을 기록합니다. 속이 찬 막대와 아래 `count` 행에서 빈도와 정확한 횟수를 읽을 수 있습니다. 가운데는 `0`틱, 좌우는 1틱 간격이며 `-7`부터 `+7`까지 개별 막대로 표시합니다. 양끝 열에는 범위를 넘는 시도를 모읍니다. 최근 N회보다 이력이 적으면 실제 표본 수를 표시합니다.
-- **속도 그래프**는 가장 최근의 발사 또는 완료된 전환 전 31틱과 후 8틱을 모은 뒤 고정합니다. 이웃한 틱의 속도를 계단형 이중선으로 연결하고, 표본이 빠진 구간은 비워 둡니다. `P`는 `15 u/s` 정지 기준, `A`는 무기·스코프에 따른 정확도 기준입니다. 발사 기준 그래프는 발사 시점의 한계와 실제 속도를 사용합니다. `C`는 반대 방향 키를 누른 틱, `x`는 연습 봇에 명중하지 않은 발, `o`는 명중이 확인된 발입니다. 이중선이 `point_worldtext`의 511바이트 제한을 넘는 구간은 연결된 ASCII 선으로 그립니다.
-- 두 벽면 그래프는 공유됩니다. 최근에 전환이나 발사를 한 플레이어, 또는 `!history`를 바꾼 플레이어의 기록을 표시합니다. `!reset`은 해당 플레이어의 기록을 비우고 HUD와 최근 범위 설정을 유지합니다. 레인 이동이나 리스폰 시에는 속도 추적을 새로 시작합니다.
+### Hammer 배치
+
+기존 `wt_speed_graph`와 `wt_timing_histogram`의 글자가 플레이어 쪽을 향하도록 둡니다. 각 그래프에 아래 이름의 `info_target` 세 개를 배치합니다. 왼쪽과 오른쪽은 플레이어가 벽을 바라보는 방향을 기준으로 합니다.
+
+| 그래프 | 왼쪽 아래 | 오른쪽 아래 | 왼쪽 위 |
+| --- | --- | --- | --- |
+| 속도 | `wt_speed_graph_bl` | `wt_speed_graph_br` | `wt_speed_graph_tl` |
+| 전환 | `wt_timing_histogram_bl` | `wt_timing_histogram_br` | `wt_timing_histogram_tl` |
+
+세 점을 벽보다 몇 유닛 앞의 같은 평면에 두고 직사각형의 모서리에 맞춥니다. 폭 `240`, 높이 `120` 유닛으로 시작하면 축과 범례를 포함한 배치를 확인하기 쉽습니다. 어두운 단색 배경에서 빔과 라벨이 잘 보입니다. 맵을 `F9`로 빌드한 뒤 사격 위치에서 확인합니다. 빔 재질이 로드되지 않는 맵에서는 `materials/sprites/white.vmat`을 지정한 꺼진 `env_beam`을 Hammer에 하나 배치해 맵에 재질 참조를 추가할 수 있습니다.
+
+### 표시 내용
+
+- **속도**는 발사나 완료된 전환 전 31틱과 후 8틱의 수평 속도를 선형 축에 그립니다. 연속 표본 사이를 실선으로 연결하고 빠진 틱에서는 선을 끊습니다. 노란색은 `15 u/s` 정지 기준, 민트색은 무기·스코프별 정확도 기준입니다. 빨간 `X`는 빗나간 발, 녹색 `O`는 연습 봇에 명중한 발, 보라색 눈금은 반대 방향 키를 누른 틱입니다.
+- **히스토그램**은 발사 여부와 관계없이 완료된 A/D 전환을 셉니다. 가운데 `PERFECT`는 0틱, 왼쪽 `OVERLAP`과 오른쪽 `UNDERLAP`은 `-7`부터 `+7`까지 1틱마다 한 막대를 사용합니다. 더 큰 편차는 양끝에 모이며 막대 위 숫자가 해당 구간의 정확한 횟수입니다. `!history` 또는 HUD 설정으로 최근 시도 범위를 바꿉니다.
+
+두 그래프는 최근 전환·발사나 범위 설정을 한 플레이어의 데이터를 공유합니다. `!reset`은 해당 기록을 비우고 HUD 및 범위 설정을 유지합니다. 레인 이동과 리스폰은 새 속도 추적을 시작합니다. 기준점이 없는 기존 맵과 엔진이 도형 생성을 거절한 맵은 같은 `point_worldtext` 엔티티에 문자 그래프를 표시합니다.
 
 ## 판정 기준
 

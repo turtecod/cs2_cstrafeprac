@@ -1,30 +1,20 @@
 import {
-  DEFAULT_HISTORY_LIMIT,
-  MAX_HISTORY_LIMIT,
+  HISTOGRAM_TAIL_BUCKET,
+  HISTOGRAM_TICK_RADIUS,
   SPEED_POST_TICKS,
   SPEED_WINDOW_TICKS,
+  timingHistogram,
   type SpeedTrace,
 } from "../core/practiceHistory";
 import { PERFECT_STOP_SPEED } from "../core/shotAnalyzer";
 import { WORLD_TEXT_BYTES, worldTextByteLength } from "./worldText";
 
-const tickRadius = 7;
-const overflowBucket = tickRadius + 1;
 const histogramHeight = 5;
 
 export function formatTimingHistogram(attempts: readonly number[], historyLimit: number): string {
-  const limit = Number.isFinite(historyLimit)
-    ? Math.min(MAX_HISTORY_LIMIT, Math.max(1, Math.trunc(historyLimit)))
-    : DEFAULT_HISTORY_LIMIT;
-  const recent = attempts.slice(-limit).filter(Number.isInteger);
-  const title = `Switch timing N=${recent.length}/${limit}`;
-  if (recent.length === 0) return `${title}\nNo completed A/D switches yet.`;
-
-  const counts = Array<number>(2 * overflowBucket + 1).fill(0);
-  for (const tick of recent) {
-    const bucket = overflowBucket + Math.max(-overflowBucket, Math.min(overflowBucket, tick));
-    counts[bucket] = (counts[bucket] ?? 0) + 1;
-  }
+  const { limit, total, counts } = timingHistogram(attempts, historyLimit);
+  const title = `Switch timing N=${total}/${limit}`;
+  if (total === 0) return `${title}\nNo completed A/D switches yet.`;
 
   const peak = Math.max(...counts);
   const step = Math.ceil(peak / histogramHeight);
@@ -32,7 +22,7 @@ export function formatTimingHistogram(attempts: readonly number[], historyLimit:
   const labels = counts.map((_, index) => {
     if (index === 0) return "<";
     if (index === counts.length - 1) return ">";
-    return signed(index - overflowBucket);
+    return signed(index - HISTOGRAM_TAIL_BUCKET);
   });
 
   function render(block: string): string {
@@ -41,7 +31,7 @@ export function formatTimingHistogram(attempts: readonly number[], historyLimit:
       const minimum = (level - 1) * step + 1;
       const bars = counts.map((count, index) => {
         if (count >= minimum) return block;
-        return index === overflowBucket ? "  |" : "   ";
+        return index === HISTOGRAM_TAIL_BUCKET ? "  |" : "   ";
       }).join("");
       rows.push(`${String(level * step).padStart(5)}|${bars.trimEnd()}`);
     }
@@ -50,7 +40,7 @@ export function formatTimingHistogram(attempts: readonly number[], historyLimit:
       `count|${countRow.trimEnd()}`,
       ` tick|${labels.map((label) => label.padStart(3)).join("")}`,
       "Overlap (-) | Perfect (0) | Underlap (+)",
-      "Tails: < -7 / > +7",
+      `Tails: < -${HISTOGRAM_TICK_RADIUS} / > +${HISTOGRAM_TICK_RADIUS}`,
     );
     return rows.join("\n");
   }

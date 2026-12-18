@@ -452,16 +452,19 @@ Instance.OnCustomHudClicked(({ player, layout, buttonId }) => {
 });
 
 Instance.OnScriptReload<ReloadMemory>({
-  before: () => ({
-    version: 1,
-    mode: bots.mode,
-    graphOwnerSlot: graphOwnerSlot ?? null,
-    players: [...players].map(([slot, state]) => [slot, {
-      tracker: state.tracker.snapshot(), stats: state.stats.snapshot(), details: state.details,
-      advancedEnabled: state.advancedEnabled, historyLimit: state.historyLimit, history: state.history.snapshot(),
-      latest: state.latest, notice: state.notice, exposed: state.exposed, exposedSinceMs: state.exposedSinceMs,
-    }]),
-  }),
+  before: () => {
+    hud.clearNativeGraphs();
+    return {
+      version: 1,
+      mode: bots.mode,
+      graphOwnerSlot: graphOwnerSlot ?? null,
+      players: [...players].map(([slot, state]) => [slot, {
+        tracker: state.tracker.snapshot(), stats: state.stats.snapshot(), details: state.details,
+        advancedEnabled: state.advancedEnabled, historyLimit: state.historyLimit, history: state.history.snapshot(),
+        latest: state.latest, notice: state.notice, exposed: state.exposed, exposedSinceMs: state.exposedSinceMs,
+      }]),
+    };
+  },
   after: (memory) => {
     graphOwnerSlot = undefined;
     resetRound();

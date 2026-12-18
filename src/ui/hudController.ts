@@ -4,6 +4,8 @@ import type { ShotGrade, ShotResult } from "../core/shotAnalyzer";
 import type { CounterStrafeTimingSummary, StatsBucketSummary, StatsSummary } from "../core/statsManager";
 import type { ShotTransition, TransitionType } from "../core/strafeTracker";
 import type { PracticeMode } from "../game/botManager";
+import { NativeWallGraph } from "./nativeWallGraph";
+import { buildHistogramPlot, buildSpeedPlot, type PracticePlot } from "./practiceGeometry";
 import { formatSpeedGraph, formatTimingHistogram } from "./practiceGraphs";
 import { WORLD_TEXT_BYTES, worldTextByteLength } from "./worldText";
 
@@ -39,7 +41,9 @@ export class HudController {
   private readonly entities = new Map<string, Entity>();
   private readonly missing = new Set<string>();
   private readonly playerValues = new Map<number, Map<string, string | boolean>>();
-  private readonly graphMessages = new Map<string, string>();
+  private readonly histogramGraph = new NativeWallGraph("wt_timing_histogram");
+  private readonly speedGraph = new NativeWallGraph("wt_speed_graph");
+  private readonly graphDisplays = new Map<string, { key: string; message: string }>();
 
   refreshEntities(): void {
     for (const slot of this.playerValues.keys()) this.activeLayout?.ResetForPlayer(slot);
@@ -47,7 +51,9 @@ export class HudController {
     const entity = this.find("cs_practice_hud");
     this.layout = entity instanceof CustomHudLayout ? entity : undefined;
     this.playerValues.clear();
-    this.graphMessages.clear();
+    this.graphDisplays.clear();
+    this.histogramGraph.refresh();
+    this.speedGraph.refresh();
     for (const name of ["wt_feedback", "wt_stats", "wt_timing_histogram", "wt_speed_graph", "snd_perfect", "snd_fail"]) {
       this.find(name);
     }
@@ -124,16 +130,34 @@ export class HudController {
   }
 
   publishGraphs(attempts: readonly number[], historyLimit: number, trace: SpeedTrace | null): void {
-    const histogram = this.entity("wt_timing_histogram");
-    if (histogram) this.publishGraph(histogram, "wt_timing_histogram", formatTimingHistogram(attempts, historyLimit));
-    const speed = this.entity("wt_speed_graph");
-    if (speed) this.publishGraph(speed, "wt_speed_graph", formatSpeedGraph(trace));
+    this.publishGraph("wt_timing_histogram", this.histogramGraph, JSON.stringify([historyLimit, attempts]),
+      () => buildHistogramPlot(attempts, historyLimit), () => formatTimingHistogram(attempts, historyLimit));
+    this.publishGraph("wt_speed_graph", this.speedGraph, JSON.stringify(trace),
+      () => buildSpeedPlot(trace), () => formatSpeedGraph(trace));
   }
 
-  private publishGraph(entity: Entity, name: string, message: string): void {
-    if (message === this.graphMessages.get(name)) return;
-    entity.FireInput({ input: "SetMessage", value: message });
-    this.graphMessages.set(name, message);
+  clearNativeGraphs(): void {
+    this.histogramGraph.clear();
+    this.speedGraph.clear();
+  }
+
+  private publishGraph(
+    name: string,
+    graph: NativeWallGraph,
+    key: string,
+    buildPlot: () => PracticePlot,
+    formatText: () => string,
+  ): void {
+    const anchor = this.entity(name);
+    if (!anchor) {
+      if (this.graphDisplays.delete(name)) graph.clear();
+      return;
+    }
+    const previous = this.graphDisplays.get(name);
+    if (previous?.key === key) return;
+    const message = graph.available && graph.render(anchor, buildPlot()) ? "" : formatText();
+    if (previous?.message !== message) anchor.FireInput({ input: "SetMessage", value: message });
+    this.graphDisplays.set(name, { key, message });
   }
 
   private get activeLayout(): CustomHudLayout | undefined {
