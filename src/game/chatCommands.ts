@@ -19,6 +19,7 @@ export type PracticeCommand =
   | { type: "mode"; mode: PracticeMode }
   | { type: "reset" }
   | { type: "hud" }
+  | { type: "speed-pause" }
   | { type: "advanced"; enabled?: boolean }
   | { type: "history"; limit: number | null };
 
@@ -40,6 +41,7 @@ export function parseChatCommand(text: string): PracticeCommand | undefined {
     case "!mode move": return { type: "mode", mode: "MOVING_TARGET" };
     case "!reset": return { type: "reset" };
     case "!hud": return { type: "hud" };
+    case "!speedpause": return { type: "speed-pause" };
     case "!advanced": return { type: "advanced" };
     case "!advanced on": return { type: "advanced", enabled: true };
     case "!advanced off": return { type: "advanced", enabled: false };

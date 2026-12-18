@@ -238,7 +238,7 @@
     color: #a4d9f5;
 }
 
-.HistoryOptions {
+.SettingOptions {
     horizontal-align: right;
     flow-children: right;
 }
@@ -252,6 +252,10 @@
 .SettingToggle {
     width: 52px;
     horizontal-align: right;
+}
+
+.SpeedPauseButton {
+    width: 76px;
 }
 
 .SettingButton.is-selected {

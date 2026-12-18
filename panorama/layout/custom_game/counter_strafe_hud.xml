@@ -69,6 +69,26 @@
                     </Button>
                 </Panel>
                 <Panel class="SettingRow" hittest="false">
+                    <Label class="SettingLabel" text="Pause speed graph" hittest="false" />
+                    <Button id="ToggleSpeedPause" class="SettingButton SettingToggle SpeedPauseButton">
+                        <Label id="SpeedPauseSetting" text="{s:speed_pause_setting}" hittest="false" />
+                    </Button>
+                </Panel>
+                <Panel class="SettingRow" hittest="false">
+                    <Label class="SettingLabel" text="Speed refresh (ticks)" hittest="false" />
+                    <Panel class="SettingOptions" hittest="false">
+                        <Button id="SpeedRefresh1" class="SettingButton">
+                            <Label text="1" hittest="false" />
+                        </Button>
+                        <Button id="SpeedRefresh2" class="SettingButton">
+                            <Label text="2" hittest="false" />
+                        </Button>
+                        <Button id="SpeedRefresh4" class="SettingButton">
+                            <Label text="4" hittest="false" />
+                        </Button>
+                    </Panel>
+                </Panel>
+                <Panel class="SettingRow" hittest="false">
                     <Label class="SettingLabel" text="Timing histogram" hittest="false" />
                     <Button id="ToggleHistogram" class="SettingButton SettingToggle">
                         <Label id="HistogramSetting" text="{s:histogram_setting}" hittest="false" />
@@ -76,7 +96,7 @@
                 </Panel>
                 <Panel class="SettingRow" hittest="false">
                     <Label class="SettingLabel" text="Recent attempts" hittest="false" />
-                    <Panel class="HistoryOptions" hittest="false">
+                    <Panel class="SettingOptions" hittest="false">
                         <Label id="HistorySetting" class="SettingValue" text="{s:history_setting}" hittest="false" />
                         <Button id="History15" class="SettingButton">
                             <Label text="15" hittest="false" />
@@ -100,6 +120,7 @@
             <Panel id="SpeedGraphOverlay" class="GraphCard is-hidden" hittest="false">
                 <Panel class="GraphHeader" hittest="false">
                     <Label class="Title" text="HORIZONTAL SPEED" hittest="false" />
+                    <Label id="SpeedGraphPaused" class="GraphValue SpeedPaused is-hidden" text="PAUSED" hittest="false" />
                 </Panel>
                 <Panel class="SpeedChart" hittest="false">
                     <Label id="SpeedGraphScale" class="GraphAxisLabel" text="{s:speed_graph_scale}" hittest="false" />

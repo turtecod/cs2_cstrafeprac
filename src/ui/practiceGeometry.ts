@@ -71,8 +71,9 @@ export function speedPlotCeiling(trace: SpeedTrace | null): number {
   return Number.isFinite(roundedPeak) ? roundedPeak : peak;
 }
 
-export function buildSpeedPlot(trace: SpeedTrace | null): PracticePlot {
-  const labels = [label(plotCenter, 0.94, "HORIZONTAL SPEED (u/s)")];
+export function buildSpeedPlot(trace: SpeedTrace | null, paused = false): PracticePlot {
+  const title = paused ? "HORIZONTAL SPEED (u/s) [PAUSED]" : "HORIZONTAL SPEED (u/s)";
+  const labels = [label(plotCenter, 0.94, title)];
   const strokes: GraphStroke[] = [];
   const intervals = trace ? trace.endTick - trace.startTick : -1;
   if (
