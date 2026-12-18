@@ -1,9 +1,10 @@
 import { Console, CustomHudLayout, Entities, type Entity } from "cs_script/point_script";
-import type { SpeedTrace } from "../core/practiceHistory";
+import { HISTORY_LIMIT_OPTIONS, type PracticeHistory, type SpeedTrace } from "../core/practiceHistory";
 import type { ShotGrade, ShotResult } from "../core/shotAnalyzer";
 import type { CounterStrafeTimingSummary, StatsBucketSummary, StatsSummary } from "../core/statsManager";
 import type { ShotTransition, TransitionType } from "../core/strafeTracker";
 import type { PracticeMode } from "../game/botManager";
+import { renderHistogramOverlay, renderSpeedOverlay, type GraphHudView } from "./hudGraphs";
 import { NativeWallGraph } from "./nativeWallGraph";
 import { buildHistogramPlot, buildSpeedPlot, type PracticePlot } from "./practiceGeometry";
 import { formatSpeedGraph, formatTimingHistogram } from "./practiceGraphs";
@@ -35,6 +36,12 @@ export interface ShotFeedback {
   shot: ShotResult;
   transition: ShotTransition;
   peekReactionMs: number | null;
+}
+
+interface GraphSettings {
+  speedGraphEnabled: boolean;
+  histogramEnabled: boolean;
+  historyLimit: number;
 }
 
 export class HudController {
@@ -88,7 +95,8 @@ export class HudController {
   renderSession(
     slot: number,
     mode: PracticeMode,
-    { details, advancedEnabled, historyLimit }: { details: boolean; advancedEnabled: boolean; historyLimit: number },
+    { details, advancedEnabled, speedGraphEnabled, histogramEnabled, historyLimit }:
+      GraphSettings & { details: boolean; advancedEnabled: boolean },
     stats: StatsSummary,
     latest: ShotFeedback | null,
     notice: string,
@@ -97,7 +105,12 @@ export class HudController {
     this.toggle(slot, "DetailsPanel", "is-hidden", !details);
     this.toggle(slot, "AdvancedPanel", "is-hidden", !(details || advancedEnabled));
     this.label(slot, "AdvancedSetting", "advanced_setting", advancedEnabled ? "ON" : "OFF");
+    this.toggle(slot, "SpeedGraphOverlay", "is-hidden", !speedGraphEnabled);
+    this.toggle(slot, "HistogramOverlay", "is-hidden", !histogramEnabled);
+    this.label(slot, "SpeedGraphSetting", "speed_graph_setting", speedGraphEnabled ? "ON" : "OFF");
+    this.label(slot, "HistogramSetting", "histogram_setting", histogramEnabled ? "ON" : "OFF");
     this.label(slot, "HistorySetting", "history_setting", String(historyLimit));
+    for (const limit of HISTORY_LIMIT_OPTIONS) this.toggle(slot, `History${limit}`, "is-selected", limit === historyLimit);
     const hud = this.activeLayout;
     if (hud && this.changed(slot, "capture", details)) hud.SetInputCaptureEnabled(slot, details);
     this.label(slot, "DirectionAToD", "a_to_d_text", directionText("A→D", stats.directions["A->D"]));
@@ -111,6 +124,28 @@ export class HudController {
     const reaction = latest?.peekReactionMs;
     const timing = reaction == null ? "" : `Peek  ${Math.round(reaction)} ms`;
     this.label(slot, "HitText", "hit_text", [notice, timing].filter(Boolean).join("  ·  "));
+  }
+
+  renderGraphOverlays(
+    slot: number,
+    { speedGraphEnabled, histogramEnabled, historyLimit, history }: GraphSettings & { history: PracticeHistory },
+  ): void {
+    if (!this.activeLayout || !(speedGraphEnabled || histogramEnabled)) return;
+    const view: GraphHudView = {
+      toggle: (panel, name, enabled) => this.toggle(slot, panel, name, enabled),
+      select: (panel, name, group) => this.select(slot, panel, name, group),
+      label: (panel, variable, value) => this.label(slot, panel, variable, value),
+    };
+    if (speedGraphEnabled) {
+      const trace = history.speedTrace();
+      if (this.changed(slot, "plot/speed", speedPlotKey(trace))) renderSpeedOverlay(view, trace);
+    }
+    if (histogramEnabled) {
+      const attempts = history.recentAttempts(historyLimit);
+      if (this.changed(slot, "plot/histogram", JSON.stringify([historyLimit, attempts]))) {
+        renderHistogramOverlay(view, attempts, historyLimit);
+      }
+    }
   }
 
   publishShot(playerName: string, feedback: ShotFeedback): void {
@@ -137,7 +172,7 @@ export class HudController {
   publishGraphs(attempts: readonly number[], historyLimit: number, trace: SpeedTrace | null): void {
     this.publishGraph("wt_timing_histogram", this.histogramGraph, JSON.stringify([historyLimit, attempts]),
       () => buildHistogramPlot(attempts, historyLimit), () => formatTimingHistogram(attempts, historyLimit));
-    this.publishGraph("wt_speed_graph", this.speedGraph, JSON.stringify(trace),
+    this.publishGraph("wt_speed_graph", this.speedGraph, speedPlotKey(trace),
       () => buildSpeedPlot(trace), () => formatSpeedGraph(trace));
   }
 
@@ -201,7 +236,7 @@ export class HudController {
 
   private label(slot: number, panel: string, variable: string, value: string): void {
     const hud = this.activeLayout;
-    if (hud && this.changed(slot, variable, value)) {
+    if (hud && this.changed(slot, `label/${panel}/${variable}`, value)) {
       hud.SetDialogVariableStringForPlayer(slot, panel, variable, value);
     }
   }
@@ -213,11 +248,12 @@ export class HudController {
     }
   }
 
-  private select(slot: number, panel: string, name: string): void {
+  private select(slot: number, panel: string, name: string, group = "style"): void {
     const hud = this.activeLayout;
     if (!hud) return;
-    const previous = this.playerValues.get(slot)?.get(panel);
-    if (!this.changed(slot, panel, name)) return;
+    const key = `select/${panel}/${group}`;
+    const previous = this.playerValues.get(slot)?.get(key);
+    if (!this.changed(slot, key, name)) return;
     if (typeof previous === "string" && previous) hud.SetHasClassForPlayer(slot, panel, previous, false);
     if (name) hud.SetHasClassForPlayer(slot, panel, name, true);
   }
@@ -229,6 +265,19 @@ export class HudController {
     cache.set(key, value);
     return true;
   }
+}
+
+function speedPlotKey(trace: SpeedTrace | null): string {
+  if (!trace) return "";
+  const { startTick, endTick, threshold, samples, counterTicks, shots } = trace;
+  // Equal data at the same offsets draws the same rolling graph, even as the tick clock advances.
+  return JSON.stringify([
+    endTick - startTick,
+    threshold,
+    samples.map(({ tick, speed }) => [tick - startTick, speed]),
+    counterTicks.map((tick) => tick - startTick),
+    shots.map(({ tick, speed, hit }) => [tick - startTick, speed, hit]),
+  ]);
 }
 
 function gradeText(shot: ShotResult): string {

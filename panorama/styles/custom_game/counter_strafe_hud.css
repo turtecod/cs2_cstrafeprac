@@ -254,6 +254,11 @@
     horizontal-align: right;
 }
 
+.SettingButton.is-selected {
+    border-color: #84d3e6;
+    background-color: #365064;
+}
+
 .PracticeCard .ControlsHint {
     margin-top: 8px;
     color: #a3b5c0;

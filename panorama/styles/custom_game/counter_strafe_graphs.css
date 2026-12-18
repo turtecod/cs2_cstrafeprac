@@ -1,0 +1,472 @@
+.GraphOverlays {
+    horizontal-align: right;
+    vertical-align: center;
+    margin-right: 24px;
+    flow-children: down;
+}
+
+.GraphCard {
+    width: 380px;
+    margin: 5px 0;
+    padding: 12px 18px;
+    flow-children: down;
+    background-color: #111a22ed;
+    border: 1px solid #3e515d;
+    border-radius: 6px;
+}
+
+.GraphCard Label {
+    font-family: Arial;
+    color: #e7eff5;
+}
+
+.GraphHeader {
+    width: 100%;
+    padding-bottom: 7px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid #3e515d;
+}
+
+.GraphCard .GraphValue {
+    horizontal-align: right;
+    vertical-align: center;
+    color: #a4d9f5;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.GraphCard .GraphAxisLabel {
+    color: #a3b5c0;
+    font-size: 12px;
+}
+
+.GraphCard .GraphNote {
+    horizontal-align: center;
+    margin-top: 3px;
+    color: #a3b5c0;
+    font-size: 12px;
+}
+
+.SpeedChart {
+    width: 340px;
+    horizontal-align: center;
+    flow-children: down;
+}
+
+.SpeedPlot {
+    width: 340px;
+    height: 119px;
+}
+
+.SpeedAxisZero {
+    margin-left: 7px;
+    margin-top: 97px;
+}
+
+.SpeedGuideLayer {
+    width: 313px;
+    height: 97px;
+    margin-left: 20px;
+    margin-top: 7px;
+    background-color: #192730;
+}
+
+.SpeedGridLine,
+.SpeedStopGuide,
+.SpeedLimitGuide {
+    width: 100%;
+    height: 1px;
+    background-color: #344550;
+}
+
+.SpeedGridMiddle {
+    margin-top: 48px;
+}
+
+.SpeedGridBottom {
+    margin-top: 96px;
+    background-color: #516774;
+}
+
+.SpeedGridMiddleTick {
+    height: 100%;
+    width: 1px;
+    margin-left: 152px;
+    background-color: #344550;
+}
+
+.SpeedStopGuide {
+    margin-top: 92px;
+    background-color: #ffcf87;
+}
+
+.SpeedLimitGuide {
+    background-color: #7ae3cf;
+}
+
+.SpeedSegments {
+    width: 100%;
+    height: 100%;
+    margin-left: 20px;
+    margin-top: 6px;
+    overflow: noclip;
+}
+
+.SpeedSegment {
+    height: 2px;
+    transform-origin: 0% 50%;
+    background-color: #84d3e6;
+}
+
+.SpeedPoints {
+    width: 100%;
+    height: 100%;
+    margin-left: 18px;
+    margin-top: 5px;
+}
+
+.SpeedPoint {
+    width: 4px;
+    height: 4px;
+    background-color: #84d3e6;
+    border-radius: 2px;
+}
+
+.SpeedShots {
+    width: 100%;
+    height: 100%;
+    margin-left: 13px;
+}
+
+.SpeedShot {
+    width: 14px;
+    height: 14px;
+}
+
+.SpeedShot Label {
+    horizontal-align: center;
+    vertical-align: center;
+    font-size: 13px;
+    font-weight: bold;
+    visibility: collapse;
+}
+
+.SpeedShot.is-hit .HitGlyph,
+.SpeedShot.is-miss .MissGlyph {
+    visibility: visible;
+}
+
+.SpeedCounters {
+    width: 100%;
+    height: 7px;
+    margin-left: 19px;
+    margin-top: 109px;
+}
+
+.SpeedCounter {
+    width: 2px;
+    height: 7px;
+    background-color: #c5a1fb;
+}
+
+.SpeedTimeAxis {
+    width: 100%;
+}
+
+.SpeedFirstTick {
+    margin-left: 13px;
+}
+
+.SpeedMiddleTick {
+    margin-left: 165px;
+}
+
+.SpeedFinalTick {
+    horizontal-align: right;
+    margin-right: 4px;
+}
+
+.GraphLegend {
+    horizontal-align: center;
+    margin-top: 4px;
+    flow-children: right;
+}
+
+.GraphLegend Label {
+    margin: 0 6px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.GraphCard .LegendHit,
+.GraphCard .HitGlyph {
+    color: #80e8b0;
+}
+
+.GraphCard .LegendMiss,
+.GraphCard .MissGlyph {
+    color: #ffa4a1;
+}
+
+.GraphCard .LegendCounter {
+    color: #c5a1fb;
+}
+
+.GraphCard .LegendStop {
+    color: #ffcf87;
+}
+
+.GraphCard .LegendLimit {
+    color: #7ae3cf;
+}
+
+.HistogramBody {
+    width: 340px;
+    horizontal-align: center;
+}
+
+.HistogramScale {
+    width: 340px;
+    horizontal-align: center;
+}
+
+.HistogramScaleName {
+    horizontal-align: right;
+}
+
+.HistogramGrid {
+    width: 100%;
+    height: 96px;
+    margin-top: 18px;
+    background-color: #192730;
+}
+
+.HistogramGridLine {
+    width: 100%;
+    height: 1px;
+    background-color: #344550;
+}
+
+.HistogramGrid75 {
+    margin-top: 24px;
+}
+
+.HistogramGrid50 {
+    margin-top: 48px;
+}
+
+.HistogramGrid25 {
+    margin-top: 72px;
+}
+
+.HistogramGrid0 {
+    vertical-align: bottom;
+    background-color: #516774;
+}
+
+.HistogramBins {
+    width: 100%;
+    flow-children: right;
+}
+
+.HistogramColumn {
+    width: 20px;
+    flow-children: down;
+}
+
+.HistogramCount,
+.HistogramTick {
+    width: 100%;
+    text-align: center;
+    font-size: 11px;
+}
+
+.HistogramCount {
+    height: 18px;
+}
+
+.HistogramSlot {
+    width: 100%;
+    height: 96px;
+}
+
+.HistogramBar {
+    width: 12px;
+    height: 0%;
+    horizontal-align: center;
+    vertical-align: bottom;
+}
+
+.HistogramTick {
+    margin-top: 3px;
+}
+
+.BinOverlap .HistogramBar {
+    background-color: #bbabfd;
+}
+
+.BinPerfect .HistogramBar {
+    background-color: #7ae3cf;
+}
+
+.BinUnderlap .HistogramBar {
+    background-color: #84baff;
+}
+
+.GraphCard .BinOverlap .HistogramTick,
+.GraphCard .LegendOverlap {
+    color: #bbabfd;
+}
+
+.GraphCard .BinPerfect .HistogramTick,
+.GraphCard .LegendPerfect {
+    color: #7ae3cf;
+}
+
+.GraphCard .BinUnderlap .HistogramTick,
+.GraphCard .LegendUnderlap {
+    color: #84baff;
+}
+
+/* Forty speed columns separated by 8px. Layer margins align the primitives. */
+.SpeedColumn0 { margin-left: 0px; }
+.SpeedColumn1 { margin-left: 8px; }
+.SpeedColumn2 { margin-left: 16px; }
+.SpeedColumn3 { margin-left: 24px; }
+.SpeedColumn4 { margin-left: 32px; }
+.SpeedColumn5 { margin-left: 40px; }
+.SpeedColumn6 { margin-left: 48px; }
+.SpeedColumn7 { margin-left: 56px; }
+.SpeedColumn8 { margin-left: 64px; }
+.SpeedColumn9 { margin-left: 72px; }
+.SpeedColumn10 { margin-left: 80px; }
+.SpeedColumn11 { margin-left: 88px; }
+.SpeedColumn12 { margin-left: 96px; }
+.SpeedColumn13 { margin-left: 104px; }
+.SpeedColumn14 { margin-left: 112px; }
+.SpeedColumn15 { margin-left: 120px; }
+.SpeedColumn16 { margin-left: 128px; }
+.SpeedColumn17 { margin-left: 136px; }
+.SpeedColumn18 { margin-left: 144px; }
+.SpeedColumn19 { margin-left: 152px; }
+.SpeedColumn20 { margin-left: 160px; }
+.SpeedColumn21 { margin-left: 168px; }
+.SpeedColumn22 { margin-left: 176px; }
+.SpeedColumn23 { margin-left: 184px; }
+.SpeedColumn24 { margin-left: 192px; }
+.SpeedColumn25 { margin-left: 200px; }
+.SpeedColumn26 { margin-left: 208px; }
+.SpeedColumn27 { margin-left: 216px; }
+.SpeedColumn28 { margin-left: 224px; }
+.SpeedColumn29 { margin-left: 232px; }
+.SpeedColumn30 { margin-left: 240px; }
+.SpeedColumn31 { margin-left: 248px; }
+.SpeedColumn32 { margin-left: 256px; }
+.SpeedColumn33 { margin-left: 264px; }
+.SpeedColumn34 { margin-left: 272px; }
+.SpeedColumn35 { margin-left: 280px; }
+.SpeedColumn36 { margin-left: 288px; }
+.SpeedColumn37 { margin-left: 296px; }
+.SpeedColumn38 { margin-left: 304px; }
+.SpeedColumn39 { margin-left: 312px; }
+
+/* Twenty-five speed rows separated by 4px, starting at the top. */
+.hud-speed-y-0 { margin-top: 0px; }
+.hud-speed-y-1 { margin-top: 4px; }
+.hud-speed-y-2 { margin-top: 8px; }
+.hud-speed-y-3 { margin-top: 12px; }
+.hud-speed-y-4 { margin-top: 16px; }
+.hud-speed-y-5 { margin-top: 20px; }
+.hud-speed-y-6 { margin-top: 24px; }
+.hud-speed-y-7 { margin-top: 28px; }
+.hud-speed-y-8 { margin-top: 32px; }
+.hud-speed-y-9 { margin-top: 36px; }
+.hud-speed-y-10 { margin-top: 40px; }
+.hud-speed-y-11 { margin-top: 44px; }
+.hud-speed-y-12 { margin-top: 48px; }
+.hud-speed-y-13 { margin-top: 52px; }
+.hud-speed-y-14 { margin-top: 56px; }
+.hud-speed-y-15 { margin-top: 60px; }
+.hud-speed-y-16 { margin-top: 64px; }
+.hud-speed-y-17 { margin-top: 68px; }
+.hud-speed-y-18 { margin-top: 72px; }
+.hud-speed-y-19 { margin-top: 76px; }
+.hud-speed-y-20 { margin-top: 80px; }
+.hud-speed-y-21 { margin-top: 84px; }
+.hud-speed-y-22 { margin-top: 88px; }
+.hud-speed-y-23 { margin-top: 92px; }
+.hud-speed-y-24 { margin-top: 96px; }
+
+/* Each segment ends 8px to the right and 4px per row of delta. */
+.hud-speed-slope-0 { width: 96.3328px; transform: rotateZ(-85.2364deg); }
+.hud-speed-slope-1 { width: 92.3472px; transform: rotateZ(-85.0303deg); }
+.hud-speed-slope-2 { width: 88.3629px; transform: rotateZ(-84.8056deg); }
+.hud-speed-slope-3 { width: 84.3801px; transform: rotateZ(-84.5597deg); }
+.hud-speed-slope-4 { width: 80.3990px; transform: rotateZ(-84.2894deg); }
+.hud-speed-slope-5 { width: 76.4199px; transform: rotateZ(-83.9910deg); }
+.hud-speed-slope-6 { width: 72.4431px; transform: rotateZ(-83.6598deg); }
+.hud-speed-slope-7 { width: 68.4690px; transform: rotateZ(-83.2902deg); }
+.hud-speed-slope-8 { width: 64.4981px; transform: rotateZ(-82.8750deg); }
+.hud-speed-slope-9 { width: 60.5310px; transform: rotateZ(-82.4054deg); }
+.hud-speed-slope-10 { width: 56.5685px; transform: rotateZ(-81.8699deg); }
+.hud-speed-slope-11 { width: 52.6118px; transform: rotateZ(-81.2538deg); }
+.hud-speed-slope-12 { width: 48.6621px; transform: rotateZ(-80.5377deg); }
+.hud-speed-slope-13 { width: 44.7214px; transform: rotateZ(-79.6952deg); }
+.hud-speed-slope-14 { width: 40.7922px; transform: rotateZ(-78.6901deg); }
+.hud-speed-slope-15 { width: 36.8782px; transform: rotateZ(-77.4712deg); }
+.hud-speed-slope-16 { width: 32.9848px; transform: rotateZ(-75.9638deg); }
+.hud-speed-slope-17 { width: 29.1204px; transform: rotateZ(-74.0546deg); }
+.hud-speed-slope-18 { width: 25.2982px; transform: rotateZ(-71.5651deg); }
+.hud-speed-slope-19 { width: 21.5407px; transform: rotateZ(-68.1986deg); }
+.hud-speed-slope-20 { width: 17.8885px; transform: rotateZ(-63.4349deg); }
+.hud-speed-slope-21 { width: 14.4222px; transform: rotateZ(-56.3099deg); }
+.hud-speed-slope-22 { width: 11.3137px; transform: rotateZ(-45.0000deg); }
+.hud-speed-slope-23 { width: 8.9443px; transform: rotateZ(-26.5651deg); }
+.hud-speed-slope-24 { width: 8.0000px; transform: rotateZ(0.0000deg); }
+.hud-speed-slope-25 { width: 8.9443px; transform: rotateZ(26.5651deg); }
+.hud-speed-slope-26 { width: 11.3137px; transform: rotateZ(45.0000deg); }
+.hud-speed-slope-27 { width: 14.4222px; transform: rotateZ(56.3099deg); }
+.hud-speed-slope-28 { width: 17.8885px; transform: rotateZ(63.4349deg); }
+.hud-speed-slope-29 { width: 21.5407px; transform: rotateZ(68.1986deg); }
+.hud-speed-slope-30 { width: 25.2982px; transform: rotateZ(71.5651deg); }
+.hud-speed-slope-31 { width: 29.1204px; transform: rotateZ(74.0546deg); }
+.hud-speed-slope-32 { width: 32.9848px; transform: rotateZ(75.9638deg); }
+.hud-speed-slope-33 { width: 36.8782px; transform: rotateZ(77.4712deg); }
+.hud-speed-slope-34 { width: 40.7922px; transform: rotateZ(78.6901deg); }
+.hud-speed-slope-35 { width: 44.7214px; transform: rotateZ(79.6952deg); }
+.hud-speed-slope-36 { width: 48.6621px; transform: rotateZ(80.5377deg); }
+.hud-speed-slope-37 { width: 52.6118px; transform: rotateZ(81.2538deg); }
+.hud-speed-slope-38 { width: 56.5685px; transform: rotateZ(81.8699deg); }
+.hud-speed-slope-39 { width: 60.5310px; transform: rotateZ(82.4054deg); }
+.hud-speed-slope-40 { width: 64.4981px; transform: rotateZ(82.8750deg); }
+.hud-speed-slope-41 { width: 68.4690px; transform: rotateZ(83.2902deg); }
+.hud-speed-slope-42 { width: 72.4431px; transform: rotateZ(83.6598deg); }
+.hud-speed-slope-43 { width: 76.4199px; transform: rotateZ(83.9910deg); }
+.hud-speed-slope-44 { width: 80.3990px; transform: rotateZ(84.2894deg); }
+.hud-speed-slope-45 { width: 84.3801px; transform: rotateZ(84.5597deg); }
+.hud-speed-slope-46 { width: 88.3629px; transform: rotateZ(84.8056deg); }
+.hud-speed-slope-47 { width: 92.3472px; transform: rotateZ(85.0303deg); }
+.hud-speed-slope-48 { width: 96.3328px; transform: rotateZ(85.2364deg); }
+
+/* Histogram heights are quantized in 5% steps. */
+.hud-hist-height-0 { height: 0%; }
+.hud-hist-height-1 { height: 5%; }
+.hud-hist-height-2 { height: 10%; }
+.hud-hist-height-3 { height: 15%; }
+.hud-hist-height-4 { height: 20%; }
+.hud-hist-height-5 { height: 25%; }
+.hud-hist-height-6 { height: 30%; }
+.hud-hist-height-7 { height: 35%; }
+.hud-hist-height-8 { height: 40%; }
+.hud-hist-height-9 { height: 45%; }
+.hud-hist-height-10 { height: 50%; }
+.hud-hist-height-11 { height: 55%; }
+.hud-hist-height-12 { height: 60%; }
+.hud-hist-height-13 { height: 65%; }
+.hud-hist-height-14 { height: 70%; }
+.hud-hist-height-15 { height: 75%; }
+.hud-hist-height-16 { height: 80%; }
+.hud-hist-height-17 { height: 85%; }
+.hud-hist-height-18 { height: 90%; }
+.hud-hist-height-19 { height: 95%; }
+.hud-hist-height-20 { height: 100%; }

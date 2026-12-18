@@ -9,7 +9,13 @@ import {
   type CSWeaponBase,
 } from "cs_script/point_script";
 import { getAccuracyThreshold } from "./config/weapons";
-import { DEFAULT_HISTORY_LIMIT, MAX_HISTORY_LIMIT, PracticeHistory, type PracticeHistorySnapshot } from "./core/practiceHistory";
+import {
+  DEFAULT_HISTORY_LIMIT,
+  HISTORY_LIMIT_OPTIONS,
+  isHistoryLimit,
+  PracticeHistory,
+  type PracticeHistorySnapshot,
+} from "./core/practiceHistory";
 import { analyzeShot, isSuccessfulShot, type ShotResult } from "./core/shotAnalyzer";
 import { StatsManager, type StatsSnapshot } from "./core/statsManager";
 import { StrafeTracker, TICK_MS, type ShotTransition, type StrafeTrackerSnapshot } from "./core/strafeTracker";
@@ -23,6 +29,8 @@ interface PlayerState {
   stats: StatsManager;
   details: boolean;
   advancedEnabled: boolean;
+  speedGraphEnabled: boolean;
+  histogramEnabled: boolean;
   historyLimit: number;
   history: PracticeHistory;
   latest: ShotFeedback | null;
@@ -38,6 +46,8 @@ interface PlayerMemory {
   stats: StatsSnapshot;
   details: boolean;
   advancedEnabled?: boolean;
+  speedGraphEnabled?: boolean;
+  histogramEnabled?: boolean;
   historyLimit?: number;
   history?: PracticeHistorySnapshot;
   latest: ShotFeedback | null;
@@ -74,9 +84,10 @@ interface TargetHit {
 const modesByButton: ReadonlyMap<string, PracticeMode> = new Map([
   ["ModeStatic", "STATIC"], ["ModePeek", "PEEK_CORNER"], ["ModeMoving", "MOVING_TARGET"],
 ]);
-const historyLimitsByButton: ReadonlyMap<string, number> = new Map([
-  ["History5", 5], ["History10", 10], ["History30", 30],
-]);
+const historyLimitsByButton: ReadonlyMap<string, number> = new Map(
+  HISTORY_LIMIT_OPTIONS.map((limit) => [`History${limit}`, limit]),
+);
+const graphRefreshTicks = 4;
 const players = new Map<number, PlayerState>();
 const bots = new BotManager();
 const hud = new HudController();
@@ -84,15 +95,19 @@ const pendingShots: GunFire[] = [];
 const pendingHits: TargetHit[] = [];
 let flushQueued = false;
 let sampledTick = -1;
+let lastGraphTick: number | undefined;
 let graphOwnerSlot: number | undefined;
 
 function newState(memory?: PlayerMemory): PlayerState {
+  const historyLimit = memory?.historyLimit ?? DEFAULT_HISTORY_LIMIT;
   return {
     tracker: new StrafeTracker(memory?.tracker),
     stats: new StatsManager(memory?.stats),
     details: memory?.details ?? false,
     advancedEnabled: memory?.advancedEnabled ?? false,
-    historyLimit: memory?.historyLimit ?? DEFAULT_HISTORY_LIMIT,
+    speedGraphEnabled: memory?.speedGraphEnabled ?? false,
+    histogramEnabled: memory?.histogramEnabled ?? false,
+    historyLimit: isHistoryLimit(historyLimit) ? historyLimit : DEFAULT_HISTORY_LIMIT,
     history: new PracticeHistory(memory?.history),
     latest: memory?.latest ?? null,
     notice: memory?.notice ?? "",
@@ -135,6 +150,7 @@ function resetTracking(state: PlayerState, pawn: CSPlayerPawn | null): void {
 
 function renderPlayer(slot: number, state: PlayerState): void {
   hud.renderSession(slot, bots.mode, state, state.stats.summary(), state.latest, state.notice);
+  hud.renderGraphOverlays(slot, state);
   state.dirty = false;
 }
 
@@ -146,6 +162,7 @@ function publishGraphs(): void {
 
 function samplePlayers(tick: number, timeMs: number): boolean {
   let graphsChanged = false;
+  let firstActiveSlot: number | undefined;
   bots.update(timeMs / 1000);
   for (const controller of Instance.GetAllPlayerControllers()) {
     if (!isTrainee(controller)) continue;
@@ -156,11 +173,12 @@ function samplePlayers(tick: number, timeMs: number): boolean {
       resetTracking(state, pawn ?? null);
       if (graphOwnerSlot === slot) graphsChanged = true;
     }
-    if (state.dirty) renderPlayer(slot, state);
     if (!pawn) {
+      if (state.dirty) renderPlayer(slot, state);
       hud.renderLive(slot, false, false, 0, undefined);
       continue;
     }
+    firstActiveSlot ??= slot;
 
     const { x, y } = pawn.GetAbsVelocity();
     const left = pawn.IsInputPressed(CSInputs.LEFT);
@@ -168,13 +186,14 @@ function samplePlayers(tick: number, timeMs: number): boolean {
     const speed2D = Math.hypot(x, y);
     const weapon = pawn.GetActiveWeapon();
     const threshold = weapon?.IsValid() ? getAccuracyThreshold(weapon.GetData().GetName(), pawn.IsScoped()) : undefined;
-    if (state.history.recordSample(tick, speed2D, threshold) && graphOwnerSlot === slot) graphsChanged = true;
+    state.history.recordSample(tick, speed2D, threshold);
     const attempt = state.tracker.update({ left, right, speed2D, timeMs });
     if (attempt?.counterPressTime != null) {
-      state.history.recordAttempt(attempt.deltaTicks, tickOf(attempt.counterPressTime), tick);
+      state.history.recordAttempt(attempt.deltaTicks, tickOf(attempt.counterPressTime));
       graphOwnerSlot = slot;
       graphsChanged = true;
     }
+    if (state.dirty) renderPlayer(slot, state);
     hud.renderLive(slot, left, right, speed2D, threshold);
 
     const visible = bots.mode === "PEEK_CORNER" && bots.isExposed(pawn);
@@ -183,6 +202,10 @@ function samplePlayers(tick: number, timeMs: number): boolean {
       state.exposed = true;
       state.exposedSinceMs = timeMs;
     }
+  }
+  if (firstActiveSlot !== undefined && (graphOwnerSlot === undefined || !players.get(graphOwnerSlot)?.pawn)) {
+    graphOwnerSlot = firstActiveSlot;
+    graphsChanged = true;
   }
   return graphsChanged;
 }
@@ -202,9 +225,12 @@ function flushTick(): void {
   const timeMs = Instance.GetGameTime() * 1000;
   const tick = tickOf(timeMs);
   let graphsChanged = false;
+  let refreshLiveGraphs = false;
   if (tick !== sampledTick) {
     sampledTick = tick;
     graphsChanged = samplePlayers(tick, timeMs);
+    refreshLiveGraphs = lastGraphTick === undefined || tick - lastGraphTick >= graphRefreshTicks;
+    if (refreshLiveGraphs) lastGraphTick = tick;
   }
 
   // Gun-fire and damage callbacks can arrive in either order during a tick.
@@ -259,7 +285,10 @@ function flushTick(): void {
     graphOwnerSlot = fire.slot;
     graphsChanged = true;
   }
-  if (hud.finishNativeGraphSetup() || graphsChanged) publishGraphs();
+  if (hud.finishNativeGraphSetup() || graphsChanged || refreshLiveGraphs) publishGraphs();
+  if (refreshLiveGraphs) {
+    for (const [slot, state] of players) hud.renderGraphOverlays(slot, state);
+  }
 
   for (const [slot, controller] of changed) {
     const state = players.get(slot);
@@ -279,6 +308,7 @@ function resetRound(): void {
     state.dirty = true;
   }
   sampledTick = -1;
+  lastGraphTick = undefined;
   publishGraphs();
 }
 
@@ -344,7 +374,7 @@ function applyCommand(controller: CSPlayerController, command: PracticeCommand):
       break;
     case "history":
       if (command.limit === null) {
-        state.notice = `Recent ${state.historyLimit} attempts · Use !history 1–${MAX_HISTORY_LIMIT}`;
+        state.notice = `Recent ${state.historyLimit} attempts · Use !history ${HISTORY_LIMIT_OPTIONS.join(" / ")}`;
         break;
       }
       state.historyLimit = command.limit;
@@ -449,6 +479,11 @@ Instance.OnCustomHudClicked(({ player, layout, buttonId }) => {
   else if (buttonId === "CloseDetails") applyCommand(player, { type: "hud" });
   else if (buttonId === "ToggleAdvanced") applyCommand(player, { type: "advanced" });
   else if (historyLimit !== undefined) applyCommand(player, { type: "history", limit: historyLimit });
+  else if (buttonId === "ToggleSpeedGraph" || buttonId === "ToggleHistogram") {
+    if (buttonId === "ToggleSpeedGraph") state.speedGraphEnabled = !state.speedGraphEnabled;
+    else state.histogramEnabled = !state.histogramEnabled;
+    renderPlayer(slot, state);
+  }
 });
 
 Instance.OnScriptReload<ReloadMemory>({
@@ -461,6 +496,7 @@ Instance.OnScriptReload<ReloadMemory>({
       players: [...players].map(([slot, state]) => [slot, {
         tracker: state.tracker.snapshot(), stats: state.stats.snapshot(), details: state.details,
         advancedEnabled: state.advancedEnabled, historyLimit: state.historyLimit, history: state.history.snapshot(),
+        speedGraphEnabled: state.speedGraphEnabled, histogramEnabled: state.histogramEnabled,
         latest: state.latest, notice: state.notice, exposed: state.exposed, exposedSinceMs: state.exposedSinceMs,
       }]),
     };

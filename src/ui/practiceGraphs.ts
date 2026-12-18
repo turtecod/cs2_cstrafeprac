@@ -1,12 +1,12 @@
 import {
   HISTOGRAM_TAIL_BUCKET,
   HISTOGRAM_TICK_RADIUS,
-  SPEED_POST_TICKS,
   SPEED_WINDOW_TICKS,
   timingHistogram,
   type SpeedTrace,
 } from "../core/practiceHistory";
 import { PERFECT_STOP_SPEED } from "../core/shotAnalyzer";
+import { speedPlotCeiling } from "./practiceGeometry";
 import { WORLD_TEXT_BYTES, worldTextByteLength } from "./worldText";
 
 const histogramHeight = 5;
@@ -66,7 +66,7 @@ const asciiStrokes = "*--=|+++|+++|+++";
 
 export function formatSpeedGraph(trace: SpeedTrace | null): string {
   const title = "SPEED u/s";
-  if (!trace) return `${title}\nWaiting for a shot or a completed A/D switch.`;
+  if (!trace) return `${title}\nWaiting for speed samples.`;
 
   const { startTick, threshold } = trace;
   const width = Math.min(SPEED_WINDOW_TICKS, trace.endTick - startTick + 1);
@@ -114,7 +114,7 @@ export function formatSpeedGraph(trace: SpeedTrace | null): string {
       title,
       ...rows,
       align("key ") + counterRow.join("").trimEnd(),
-      align("tick ") + formatTickAxis(width),
+      align("t ago") + formatTickAxis(width),
     ].join("\n");
   }
 
@@ -156,11 +156,7 @@ function connectSamples(sampleRows: readonly (number | undefined)[], rowCount: n
 
 function makeBands(trace: SpeedTrace): Band[] {
   const accurate = trace.threshold ?? 75;
-  let peak = 250;
-  for (const point of [...trace.samples, ...trace.shots]) {
-    if (Number.isFinite(point.speed)) peak = Math.max(peak, point.speed);
-  }
-  const top = Math.ceil(peak / 50) * 50;
+  const top = speedPlotCeiling(trace);
   const upperRange = top - accurate;
 
   return [
@@ -182,12 +178,15 @@ function formatCeiling(band: Band): string {
 
 function formatTickAxis(width: number): string {
   const axis = Array<string>(width).fill(" ");
-  const anchor = Math.max(0, width - 1 - SPEED_POST_TICKS);
-  const first = signed(-anchor);
-  const last = signed(width - 1 - anchor);
-  if (first.length <= anchor) axis.splice(0, first.length, ...first);
-  if (width - last.length > anchor) axis.splice(width - last.length, last.length, ...last);
-  axis[anchor] = "0";
+  const last = width - 1;
+  const first = String(last);
+  const middle = Math.floor(last / 2);
+  const middleAge = String(last - middle);
+  if (first.length <= last) axis.splice(0, first.length, ...first);
+  if (middle > first.length && middle + middleAge.length < last) {
+    axis.splice(middle, middleAge.length, ...middleAge);
+  }
+  axis[last] = "0";
   return axis.join("");
 }
 

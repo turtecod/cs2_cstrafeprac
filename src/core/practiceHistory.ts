@@ -1,9 +1,13 @@
-export const DEFAULT_HISTORY_LIMIT = 10;
+export const DEFAULT_HISTORY_LIMIT = 30;
+export const HISTORY_LIMIT_OPTIONS = [15, 30, 50, 100] as const;
 export const MAX_HISTORY_LIMIT = 200;
 export const SPEED_WINDOW_TICKS = 40;
-export const SPEED_POST_TICKS = 8;
 export const HISTOGRAM_TICK_RADIUS = 7;
 export const HISTOGRAM_TAIL_BUCKET = HISTOGRAM_TICK_RADIUS + 1;
+
+export function isHistoryLimit(value: number): value is (typeof HISTORY_LIMIT_OPTIONS)[number] {
+  return HISTORY_LIMIT_OPTIONS.some((limit) => limit === value);
+}
 
 export function timingHistogram(attempts: readonly number[], historyLimit: number) {
   const limit = Number.isFinite(historyLimit)
@@ -42,10 +46,7 @@ export interface PracticeHistorySnapshot {
   counterTicks: readonly number[];
   shots: readonly ShotMarker[];
   threshold: number | null;
-  trace: SpeedTrace | null;
 }
-
-type SpeedCapture = Omit<SpeedTrace, "samples"> & { samples: SpeedSample[] };
 
 export class PracticeHistory {
   private readonly attempts: number[];
@@ -53,7 +54,6 @@ export class PracticeHistory {
   private readonly counterTicks: number[];
   private readonly shots: ShotMarker[];
   private threshold: number | null;
-  private trace: SpeedCapture | null;
 
   constructor(snapshot?: PracticeHistorySnapshot) {
     this.attempts = snapshot?.attempts.slice(-MAX_HISTORY_LIMIT) ?? [];
@@ -61,34 +61,33 @@ export class PracticeHistory {
     this.counterTicks = [...(snapshot?.counterTicks ?? [])];
     this.shots = snapshot?.shots.map((shot) => ({ ...shot })) ?? [];
     this.threshold = snapshot?.threshold ?? null;
-    this.trace = snapshot?.trace ? copyTrace(snapshot.trace) : null;
+    const newestSample = this.samples.at(-1);
+    if (newestSample) this.trimBuffers(newestSample.tick);
   }
 
-  recordSample(tick: number, speed: number, threshold?: number): boolean {
+  recordSample(tick: number, speed: number, threshold?: number): void {
     const previousTick = this.samples.at(-1)?.tick;
-    if (previousTick !== undefined && tick < previousTick) return false;
+    if (previousTick !== undefined && tick < previousTick) return;
 
     const sample = { tick, speed };
-    appendSample(this.samples, sample);
+    if (previousTick === tick) this.samples[this.samples.length - 1] = sample;
+    else this.samples.push(sample);
     this.threshold = threshold ?? null;
     this.trimBuffers(tick);
-
-    const trace = this.trace;
-    if (!trace || (previousTick !== undefined && previousTick >= trace.endTick)) return false;
-    if (tick >= trace.startTick && tick <= trace.endTick) appendSample(trace.samples, sample);
-    return tick >= trace.endTick;
   }
 
-  recordAttempt(deltaTicks: number, counterPressTick: number, completionTick: number): void {
+  recordAttempt(deltaTicks: number, counterPressTick: number): void {
     this.attempts.push(deltaTicks);
     if (this.attempts.length > MAX_HISTORY_LIMIT) this.attempts.shift();
     this.counterTicks.push(counterPressTick);
-    this.capture(completionTick, this.threshold);
+    this.trimBuffers(this.samples.at(-1)?.tick ?? counterPressTick);
   }
 
   recordShot(tick: number, speed: number, threshold: number, hit: boolean): void {
     this.shots.push({ tick, speed, hit });
-    this.capture(tick, threshold);
+    const newest = this.samples.at(-1)?.tick;
+    if (newest === tick) this.threshold ??= threshold;
+    this.trimBuffers(newest ?? tick);
   }
 
   recentAttempts(limit = DEFAULT_HISTORY_LIMIT): number[] {
@@ -98,7 +97,19 @@ export class PracticeHistory {
   }
 
   speedTrace(): SpeedTrace | null {
-    return this.trace ? copyTrace(this.trace) : null;
+    const newest = this.samples.at(-1);
+    if (!newest) return null;
+
+    const endTick = newest.tick;
+    const startTick = endTick - SPEED_WINDOW_TICKS + 1;
+    return {
+      startTick,
+      endTick,
+      threshold: this.threshold,
+      samples: this.samples.map((sample) => ({ ...sample })),
+      counterTicks: this.counterTicks.filter((tick) => tick <= endTick),
+      shots: this.shots.filter((shot) => shot.tick <= endTick).map((shot) => ({ ...shot })),
+    };
   }
 
   resetSpeed(): void {
@@ -106,7 +117,6 @@ export class PracticeHistory {
     this.counterTicks.length = 0;
     this.shots.length = 0;
     this.threshold = null;
-    this.trace = null;
   }
 
   snapshot(): PracticeHistorySnapshot {
@@ -116,36 +126,15 @@ export class PracticeHistory {
       counterTicks: [...this.counterTicks],
       shots: this.shots.map((shot) => ({ ...shot })),
       threshold: this.threshold,
-      trace: this.speedTrace(),
     };
   }
 
   private trimBuffers(tick: number): void {
     const earliest = tick - SPEED_WINDOW_TICKS + 1;
     discardBefore(this.samples, earliest, (sample) => sample.tick);
-    discardBefore(this.counterTicks, earliest, (counterTick) => counterTick);
-    discardBefore(this.shots, earliest, (shot) => shot.tick);
+    keepRecent(this.counterTicks, earliest, (counterTick) => counterTick);
+    keepRecent(this.shots, earliest, (shot) => shot.tick);
   }
-
-  private capture(tick: number, threshold: number | null): void {
-    this.trimBuffers(tick);
-    const endTick = tick + SPEED_POST_TICKS;
-    const startTick = endTick - SPEED_WINDOW_TICKS + 1;
-    const inWindow = (markerTick: number) => markerTick >= startTick && markerTick <= endTick;
-    this.trace = {
-      startTick,
-      endTick,
-      threshold,
-      samples: this.samples.filter((sample) => inWindow(sample.tick)),
-      counterTicks: this.counterTicks.filter(inWindow),
-      shots: this.shots.filter((shot) => inWindow(shot.tick)),
-    };
-  }
-}
-
-function appendSample(samples: SpeedSample[], sample: SpeedSample): void {
-  if (samples.at(-1)?.tick === sample.tick) samples[samples.length - 1] = sample;
-  else samples.push(sample);
 }
 
 function discardBefore<T>(items: T[], earliest: number, tickOf: (item: T) => number): void {
@@ -154,11 +143,11 @@ function discardBefore<T>(items: T[], earliest: number, tickOf: (item: T) => num
   }
 }
 
-function copyTrace(trace: SpeedTrace): SpeedCapture {
-  return {
-    ...trace,
-    samples: trace.samples.map((sample) => ({ ...sample })),
-    counterTicks: [...trace.counterTicks],
-    shots: trace.shots.map((shot) => ({ ...shot })),
-  };
+function keepRecent<T>(items: T[], earliest: number, tickOf: (item: T) => number): void {
+  // Queued gun-fire events may be received after tick sampling.
+  let length = 0;
+  for (const item of items) {
+    if (tickOf(item) >= earliest) items[length++] = item;
+  }
+  items.length = length;
 }
