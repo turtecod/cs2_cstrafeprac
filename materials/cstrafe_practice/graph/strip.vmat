@@ -1,0 +1,8 @@
+Layer0
+{
+    shader "csgo_unlitgeneric.vfx"
+    F_BLEND_MODE 0
+    TextureColor "materials/cstrafe_practice/graph/strip_white.png"
+    g_flModelTintAmount "1.000"
+    g_vColorTint "[1.000000 1.000000 1.000000 0.000000]"
+}

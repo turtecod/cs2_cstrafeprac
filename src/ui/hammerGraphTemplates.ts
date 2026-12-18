@@ -1,13 +1,20 @@
 import { Entities, type Entity, type PointTemplate } from "cs_script/point_script";
+import * as Valve from "cs_script/point_script";
+import { graphModelPlacement, graphModelStatus, prepareGraphModels } from "./wallGraphModels";
 
 type Vector = ReturnType<Entity["GetAbsOrigin"]>;
 type QAngle = ReturnType<Entity["GetAbsAngles"]>;
 
-export type WorldStroke = { start: Vector; end: Vector; color: string; bar?: boolean };
+export type WorldStroke = { start: Vector; end: Vector; color: string; bar?: boolean; width?: number; normal?: Vector };
 export type WorldLabel = { origin: Vector; angles: QAngle; text: string; color?: string };
 
 type RopeSlot = { start: Entity; ends: readonly Entity[]; clones: readonly Entity[]; previous?: WorldStroke };
 type LabelSlot = { entity: Entity; clones: readonly Entity[]; visible: boolean; previous?: WorldLabel };
+type ModelSlot = {
+  entity: Valve.BaseModelEntity;
+  clones: readonly Entity[];
+  previous?: ReturnType<typeof graphModelPlacement> & { color: string };
+};
 
 const LINE_TEMPLATE = {
   name: "cs_graph_line_template",
@@ -20,6 +27,8 @@ const BAR_TEMPLATE = {
   end: "cs_graph_bar_end",
 };
 const LABEL_TEMPLATE = "cs_graph_label_template";
+const MODEL_TEMPLATE = "cs_graph_model_template";
+const MODEL_NAME = "cs_graph_model";
 const DEFAULT_LABEL_COLOR = "235 239 245";
 const MAX_STROKES = 128;
 const MAX_LABELS = 45;
@@ -28,54 +37,88 @@ export class HammerGraphTemplates {
   private lineTemplate: PointTemplate | undefined;
   private barTemplate: PointTemplate | undefined;
   private labelTemplate: PointTemplate | undefined;
+  private modelTemplate: PointTemplate | undefined;
   private readonly lines: RopeSlot[] = [];
   private readonly bars: RopeSlot[] = [];
   private readonly labels: LabelSlot[] = [];
+  private readonly models: ModelSlot[] = [];
+
+  get usingModels(): boolean {
+    return this.modelTemplate !== undefined;
+  }
+
+  get loadingModels(): boolean {
+    return this.usingModels && graphModelStatus() === "loading";
+  }
 
   refresh(): boolean {
     this.clear();
     this.lineTemplate = undefined;
     this.barTemplate = undefined;
     this.labelTemplate = undefined;
+    this.modelTemplate = undefined;
     try {
+      this.labelTemplate = findTemplate(LABEL_TEMPLATE);
+      if (!this.labelTemplate) return false;
+      this.modelTemplate = findTemplate(MODEL_TEMPLATE);
+      if (this.modelTemplate) {
+        prepareGraphModels();
+        return true;
+      }
       this.lineTemplate = findTemplate(LINE_TEMPLATE.name);
       this.barTemplate = findTemplate(BAR_TEMPLATE.name);
-      this.labelTemplate = findTemplate(LABEL_TEMPLATE);
-      return this.lineTemplate !== undefined && this.barTemplate !== undefined && this.labelTemplate !== undefined;
+      return this.lineTemplate !== undefined && this.barTemplate !== undefined;
     } catch {
       return false;
     }
   }
 
   render(strokes: readonly WorldStroke[], labels: readonly WorldLabel[]): void {
-    const { lineTemplate, barTemplate, labelTemplate } = this;
-    if (!lineTemplate?.IsValid() || !barTemplate?.IsValid() || !labelTemplate?.IsValid()) {
-      throw new Error(`requires point_template entities ${LINE_TEMPLATE.name}, ${BAR_TEMPLATE.name} and ${LABEL_TEMPLATE}`);
-    }
+    const { lineTemplate, barTemplate, labelTemplate, modelTemplate } = this;
+    if (!labelTemplate?.IsValid()) throw new Error(`requires point_template ${LABEL_TEMPLATE}`);
     if (strokes.length > MAX_STROKES || labels.length > MAX_LABELS) {
-      throw new Error(`graph exceeds its template budget of ${MAX_STROKES} rope segments and ${MAX_LABELS} labels`);
+      throw new Error(`graph exceeds its template budget of ${MAX_STROKES} strokes and ${MAX_LABELS} labels`);
     }
 
-    let context = LINE_TEMPLATE.name;
+    let context = modelTemplate ? MODEL_TEMPLATE : LINE_TEMPLATE.name;
     try {
-      const groups = [
-        { names: LINE_TEMPLATE, template: lineTemplate, slots: this.lines, group: strokes.filter(({ bar }) => bar !== true) },
-        { names: BAR_TEMPLATE, template: barTemplate, slots: this.bars, group: strokes.filter(({ bar }) => bar === true) },
-      ];
-      for (const { slots, group } of groups) {
-        for (const slot of slots.splice(group.length)) disposeClones(slot.clones);
-      }
-      for (const { names, template, slots, group } of groups) {
-        for (const [index, stroke] of group.entries()) {
-          context = `${names.name}, segment ${index + 1}`;
-          let slot = slots[index];
-          if (slot && (!slot.start.IsValid() || !slot.ends.every((end) => end.IsValid()))) {
-            disposeClones(slot.clones);
-            slot = undefined;
+      if (modelTemplate) {
+        if (!modelTemplate.IsValid()) throw new Error(`requires point_template ${MODEL_TEMPLATE}`);
+        if (graphModelStatus() !== "ready") throw new Error("wall graph models did not load; compile and install the model assets");
+        for (const slot of this.models.splice(strokes.length)) disposeClones(slot.clones);
+        for (const [index, stroke] of strokes.entries()) {
+          context = `${MODEL_TEMPLATE}, segment ${index + 1}`;
+          let slot = this.models[index];
+          if (!slot?.entity.IsValid()) {
+            if (slot) disposeClones(slot.clones);
+            slot = spawnModel(modelTemplate);
           }
-          slot ??= spawnRope(template, names);
-          slots[index] = slot;
-          updateRope(slot, stroke);
+          this.models[index] = slot;
+          updateModel(slot, stroke);
+        }
+      } else {
+        if (!lineTemplate?.IsValid() || !barTemplate?.IsValid()) {
+          throw new Error(`requires point_template entities ${LINE_TEMPLATE.name} and ${BAR_TEMPLATE.name}`);
+        }
+        const groups = [
+          { names: LINE_TEMPLATE, template: lineTemplate, slots: this.lines, group: strokes.filter(({ bar }) => bar !== true) },
+          { names: BAR_TEMPLATE, template: barTemplate, slots: this.bars, group: strokes.filter(({ bar }) => bar === true) },
+        ];
+        for (const { slots, group } of groups) {
+          for (const slot of slots.splice(group.length)) disposeClones(slot.clones);
+        }
+        for (const { names, template, slots, group } of groups) {
+          for (const [index, stroke] of group.entries()) {
+            context = `${names.name}, segment ${index + 1}`;
+            let slot = slots[index];
+            if (slot && (!slot.start.IsValid() || !slot.ends.every((end) => end.IsValid()))) {
+              disposeClones(slot.clones);
+              slot = undefined;
+            }
+            slot ??= spawnRope(template, names);
+            slots[index] = slot;
+            updateRope(slot, stroke);
+          }
         }
       }
 
@@ -105,6 +148,20 @@ export class HammerGraphTemplates {
     for (const slot of this.lines.splice(0)) disposeClones(slot.clones);
     for (const slot of this.bars.splice(0)) disposeClones(slot.clones);
     for (const slot of this.labels.splice(0)) disposeClones(slot.clones, slot.entity);
+    for (const slot of this.models.splice(0)) disposeClones(slot.clones);
+  }
+}
+
+function spawnModel(template: PointTemplate): ModelSlot {
+  const clones = [...new Set(template.ForceSpawn())];
+  try {
+    const entity = findClone(clones, MODEL_NAME, ["prop_dynamic"]);
+    if (!(entity instanceof Valve.BaseModelEntity)) throw new Error(`${MODEL_NAME} cannot be moved and scaled as a model`);
+    entity.FireInput({ input: "DisableCollision" });
+    return { entity, clones };
+  } catch (error) {
+    disposeClones(clones);
+    throw error;
   }
 }
 
@@ -190,6 +247,25 @@ function updateRope(slot: RopeSlot, stroke: WorldStroke): void {
   }
   if (previous?.color !== stroke.color) start.FireInput({ input: "Color", value: parseColor(stroke.color) });
   slot.previous = stroke;
+}
+
+function updateModel(slot: ModelSlot, stroke: WorldStroke): void {
+  const { entity, previous } = slot;
+  const width = stroke.width ?? (stroke.bar === true ? 8 : 1.5);
+  const placement = graphModelPlacement(stroke.start, stroke.end, stroke.normal ?? { x: 0, y: 0, z: 1 }, width);
+  const { model, origin, angles, scale } = placement;
+  const modelChanged = previous?.model !== model;
+  if (modelChanged) {
+    entity.SetModel(model);
+    if (entity.GetModelName().replace(/_c$/, "") !== model) throw new Error(`model ${model} was not accepted by the engine`);
+  }
+  if (modelChanged || previous?.scale !== scale) entity.SetModelScale(scale);
+  if (modelChanged || previous?.color !== stroke.color) entity.SetColor(parseColor(stroke.color));
+  if (!previous || !sameVector(previous.origin, origin) || !sameAngles(previous.angles, angles)) {
+    entity.Teleport({ position: origin, angles });
+  }
+  if (!previous) entity.FireInput({ input: "Enable" });
+  slot.previous = { ...placement, color: stroke.color };
 }
 
 function updateLabel(slot: LabelSlot, label: WorldLabel): void {
