@@ -2,6 +2,21 @@ export const DEFAULT_HISTORY_LIMIT = 10;
 export const MAX_HISTORY_LIMIT = 200;
 export const SPEED_WINDOW_TICKS = 40;
 export const SPEED_POST_TICKS = 8;
+export const HISTOGRAM_TICK_RADIUS = 7;
+export const HISTOGRAM_TAIL_BUCKET = HISTOGRAM_TICK_RADIUS + 1;
+
+export function timingHistogram(attempts: readonly number[], historyLimit: number) {
+  const limit = Number.isFinite(historyLimit)
+    ? Math.min(MAX_HISTORY_LIMIT, Math.max(1, Math.trunc(historyLimit)))
+    : DEFAULT_HISTORY_LIMIT;
+  const recent = attempts.slice(-limit).filter(Number.isInteger);
+  const counts = Array<number>(2 * HISTOGRAM_TAIL_BUCKET + 1).fill(0);
+  for (const tick of recent) {
+    const bucket = HISTOGRAM_TAIL_BUCKET + Math.max(-HISTOGRAM_TAIL_BUCKET, Math.min(HISTOGRAM_TAIL_BUCKET, tick));
+    counts[bucket] = (counts[bucket] ?? 0) + 1;
+  }
+  return { limit, total: recent.length, counts };
+}
 
 interface SpeedSample {
   tick: number;
