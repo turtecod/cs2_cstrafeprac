@@ -258,6 +258,10 @@
     width: 76px;
 }
 
+.GraphTextSizeButton {
+    width: 56px;
+}
+
 .SettingButton.is-selected {
     border-color: #84d3e6;
     background-color: #365064;

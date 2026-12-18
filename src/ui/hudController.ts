@@ -44,11 +44,15 @@ export interface ShotFeedback {
   peekReactionMs: number | null;
 }
 
+export const GRAPH_TEXT_SIZE_OPTIONS = ["Small", "Default", "Large"] as const;
+export type GraphTextSize = (typeof GRAPH_TEXT_SIZE_OPTIONS)[number];
+
 interface GraphSettings {
   speedGraphEnabled: boolean;
   speedRefreshTicks: SpeedRefreshTicks;
   frozenSpeedTrace: SpeedTrace | null | undefined;
   histogramEnabled: boolean;
+  graphTextSize: GraphTextSize;
   historyLimit: number;
 }
 
@@ -103,18 +107,29 @@ export class HudController {
   renderSession(
     slot: number,
     mode: PracticeMode,
-    { details, advancedEnabled, speedGraphEnabled, speedRefreshTicks, frozenSpeedTrace, histogramEnabled, historyLimit }:
-      GraphSettings & { details: boolean; advancedEnabled: boolean },
+    modeIssue: string,
+    {
+      details, advancedEnabled, speedGraphEnabled, speedRefreshTicks, frozenSpeedTrace,
+      histogramEnabled, graphTextSize, historyLimit,
+    }: GraphSettings & { details: boolean; advancedEnabled: boolean },
     stats: StatsSummary,
     latest: ShotFeedback | null,
     notice: string,
   ): void {
     this.label(slot, "ModeText", "mode_text", mode.replaceAll("_", " "));
+    this.label(slot, "ModeIssue", "mode_issue", modeIssue);
+    this.toggle(slot, "ModeIssue", "is-hidden", !modeIssue);
     this.toggle(slot, "DetailsPanel", "is-hidden", !details);
     this.toggle(slot, "AdvancedPanel", "is-hidden", !(details || advancedEnabled));
     this.label(slot, "AdvancedSetting", "advanced_setting", advancedEnabled ? "ON" : "OFF");
     this.toggle(slot, "SpeedGraphOverlay", "is-hidden", !speedGraphEnabled);
     this.toggle(slot, "HistogramOverlay", "is-hidden", !histogramEnabled);
+    const graphTextClass = graphTextSize === "Default" ? "" : `graph-text-${graphTextSize.toLowerCase()}`;
+    this.select(slot, "SpeedGraphOverlay", graphTextClass);
+    this.select(slot, "HistogramOverlay", graphTextClass);
+    for (const size of GRAPH_TEXT_SIZE_OPTIONS) {
+      this.toggle(slot, `GraphTextSize${size}`, "is-selected", size === graphTextSize);
+    }
     this.label(slot, "SpeedGraphSetting", "speed_graph_setting", speedGraphEnabled ? "ON" : "OFF");
     const speedPaused = frozenSpeedTrace !== undefined;
     this.toggle(slot, "SpeedGraphPaused", "is-hidden", !speedPaused);

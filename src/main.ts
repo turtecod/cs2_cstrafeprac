@@ -27,7 +27,7 @@ import { StrafeTracker, TICK_MS, type ShotTransition, type StrafeTrackerSnapshot
 import { BotManager, type PracticeMode } from "./game/botManager";
 import { givePracticeWeapon, parseChatCommand, type PracticeCommand } from "./game/chatCommands";
 import { configurePracticeEnvironment, prepareRound } from "./game/envSetup";
-import { HudController, type ShotFeedback } from "./ui/hudController";
+import { GRAPH_TEXT_SIZE_OPTIONS, HudController, type GraphTextSize, type ShotFeedback } from "./ui/hudController";
 
 interface PlayerState {
   tracker: StrafeTracker;
@@ -40,6 +40,7 @@ interface PlayerState {
   frozenSpeedTrace: SpeedTrace | null | undefined;
   lastSpeedHudTick: number | undefined;
   histogramEnabled: boolean;
+  graphTextSize: GraphTextSize;
   historyLimit: number;
   history: PracticeHistory;
   latest: ShotFeedback | null;
@@ -59,6 +60,7 @@ interface PlayerMemory {
   speedRefreshTicks?: SpeedRefreshTicks;
   frozenSpeedTrace?: SpeedTrace | null;
   histogramEnabled?: boolean;
+  graphTextSize?: GraphTextSize;
   historyLimit?: number;
   history?: PracticeHistorySnapshot;
   latest: ShotFeedback | null;
@@ -101,6 +103,9 @@ const historyLimitsByButton: ReadonlyMap<string, number> = new Map(
 const speedRefreshByButton: ReadonlyMap<string, SpeedRefreshTicks> = new Map(
   SPEED_REFRESH_OPTIONS.map((interval) => [`SpeedRefresh${interval}`, interval]),
 );
+const graphTextSizeByButton: ReadonlyMap<string, GraphTextSize> = new Map(
+  GRAPH_TEXT_SIZE_OPTIONS.map((size) => [`GraphTextSize${size}`, size]),
+);
 const players = new Map<number, PlayerState>();
 const bots = new BotManager();
 const hud = new HudController();
@@ -124,6 +129,7 @@ function newState(memory?: PlayerMemory): PlayerState {
     frozenSpeedTrace: memory?.frozenSpeedTrace,
     lastSpeedHudTick: undefined,
     histogramEnabled: memory?.histogramEnabled ?? false,
+    graphTextSize: GRAPH_TEXT_SIZE_OPTIONS.find((size) => size === memory?.graphTextSize) ?? "Default",
     historyLimit: isHistoryLimit(historyLimit) ? historyLimit : DEFAULT_HISTORY_LIMIT,
     history: new PracticeHistory(memory?.history),
     latest: memory?.latest ?? null,
@@ -167,7 +173,7 @@ function resetTracking(state: PlayerState, pawn: CSPlayerPawn | null): void {
 }
 
 function renderPlayer(slot: number, state: PlayerState): void {
-  hud.renderSession(slot, bots.mode, state, state.stats.summary(), state.latest, state.notice);
+  hud.renderSession(slot, bots.mode, bots.modeIssue, state, state.stats.summary(), state.latest, state.notice);
   hud.renderHistogramOverlay(slot, state);
   refreshSpeedHud(slot, state, sampledTick, true);
   state.dirty = false;
@@ -378,7 +384,7 @@ function setMode(controller: CSPlayerController, mode: PracticeMode): void {
     resetTracking(state, pawn);
     if (graphOwnerSlot === slot) publishGraphs();
   }
-  state.notice = pawn && !teleported ? `Lane ${lane} unavailable` : "";
+  state.notice = "";
   renderPlayer(slot, state);
 }
 
@@ -537,6 +543,7 @@ Instance.OnCustomHudClicked(({ player, layout, buttonId }) => {
   const mode = modesByButton.get(buttonId);
   const historyLimit = historyLimitsByButton.get(buttonId);
   const speedRefreshTicks = speedRefreshByButton.get(buttonId);
+  const graphTextSize = graphTextSizeByButton.get(buttonId);
   if (mode) setMode(player, mode);
   else if (buttonId === "CloseDetails") applyCommand(player, { type: "hud" });
   else if (buttonId === "ToggleAdvanced") applyCommand(player, { type: "advanced" });
@@ -545,6 +552,9 @@ Instance.OnCustomHudClicked(({ player, layout, buttonId }) => {
   else if (speedRefreshTicks !== undefined) {
     state.speedRefreshTicks = speedRefreshTicks;
     if (graphOwnerSlot === slot) publishSpeedGraph(state);
+    renderPlayer(slot, state);
+  } else if (graphTextSize !== undefined) {
+    state.graphTextSize = graphTextSize;
     renderPlayer(slot, state);
   } else if (buttonId === "ToggleSpeedGraph" || buttonId === "ToggleHistogram") {
     if (buttonId === "ToggleSpeedGraph") state.speedGraphEnabled = !state.speedGraphEnabled;
@@ -564,7 +574,7 @@ Instance.OnScriptReload<ReloadMemory>({
         tracker: state.tracker.snapshot(), stats: state.stats.snapshot(), details: state.details,
         advancedEnabled: state.advancedEnabled, historyLimit: state.historyLimit, history: state.history.snapshot(),
         speedGraphEnabled: state.speedGraphEnabled, histogramEnabled: state.histogramEnabled,
-        speedRefreshTicks: state.speedRefreshTicks,
+        speedRefreshTicks: state.speedRefreshTicks, graphTextSize: state.graphTextSize,
         ...(state.frozenSpeedTrace === undefined ? {} : { frozenSpeedTrace: state.frozenSpeedTrace }),
         latest: state.latest, notice: state.notice, exposed: state.exposed, exposedSinceMs: state.exposedSinceMs,
       }]),

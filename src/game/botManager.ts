@@ -16,6 +16,15 @@ type MovingRoute = { start: Marker; end: Marker; duration: number };
 const zeroVelocity: Position = { x: 0, y: 0, z: 0 };
 const movingSpeed = 115;
 const botLookupInterval = 0.5;
+const laneMarkers = { open: "spawn_lane_open", peek: "spawn_lane_peek" } as const;
+const staticMarkers = ["bot_spot_1", "bot_spot_2", "bot_spot_3"];
+const peekMarker = "bot_spot_4";
+const movingMarkers = ["bot_spot_5", "bot_spot_6"] as const;
+const modeMarkers: Record<PracticeMode, readonly string[]> = {
+  STATIC: [laneMarkers.open, ...staticMarkers],
+  PEEK_CORNER: [laneMarkers.peek, peekMarker],
+  MOVING_TARGET: [laneMarkers.open, ...movingMarkers],
+};
 
 function placePlayer(pawn: CSPlayerPawn, marker: Marker): void {
   pawn.Teleport({ position: marker.position, angles: marker.angles, velocity: zeroVelocity });
@@ -30,6 +39,7 @@ function isBotPawn(pawn: CSPlayerPawn | undefined): pawn is CSPlayerPawn {
 export class BotManager {
   private currentMode: PracticeMode = "STATIC";
   private readonly warned = new Set<string>();
+  private readonly missingMarkers = new Set<string>();
   private readonly lanes = new Map<Lane, Marker>();
   private staticSpots: Marker[] = [];
   private peekSpot: Marker | undefined;
@@ -44,6 +54,15 @@ export class BotManager {
     return this.currentMode;
   }
 
+  get modeIssue(): string {
+    const missing = modeMarkers[this.currentMode].find((name) => this.missingMarkers.has(name));
+    if (missing) return `Missing ${missing}`;
+    if (this.currentMode === "MOVING_TARGET" && !this.movingRoute) {
+      return "bot_spot_5 / bot_spot_6 need distinct, level endpoints";
+    }
+    return "";
+  }
+
   setMode(mode: PracticeMode): void {
     this.currentMode = mode;
     this.spotIndex = 0;
@@ -53,18 +72,19 @@ export class BotManager {
 
   resetRound(): void {
     this.lanes.clear();
+    this.missingMarkers.clear();
     for (const lane of ["open", "peek"] as const) {
-      const marker = this.readMarker(`spawn_lane_${lane}`);
+      const marker = this.readMarker(laneMarkers[lane]);
       if (marker) this.lanes.set(lane, marker);
     }
     this.staticSpots = [];
-    for (let index = 1; index <= 3; index++) {
-      const marker = this.readMarker(`bot_spot_${index}`);
+    for (const name of staticMarkers) {
+      const marker = this.readMarker(name);
       if (marker) this.staticSpots.push(marker);
     }
-    this.peekSpot = this.readMarker("bot_spot_4");
-    const start = this.readMarker("bot_spot_5");
-    const end = this.readMarker("bot_spot_6");
+    this.peekSpot = this.readMarker(peekMarker);
+    const start = this.readMarker(movingMarkers[0]);
+    const end = this.readMarker(movingMarkers[1]);
     this.movingRoute = undefined;
     if (start && end) {
       const distance = Math.hypot(
@@ -121,7 +141,7 @@ export class BotManager {
   }
 
   isExposed(pawn: CSPlayerPawn): boolean {
-    if (!this.targetIsAvailable(this.target) || this.target.GetTeamNumber() === pawn.GetTeamNumber()) {
+    if (!this.peekSpot || !this.targetIsAvailable(this.target) || this.target.GetTeamNumber() === pawn.GetTeamNumber()) {
       return false;
     }
     const trace = Instance.TraceLine({
@@ -163,6 +183,7 @@ export class BotManager {
       (entity) => entity.IsValid() && entity.GetClassName() === "info_teleport_destination",
     );
     if (marker) return { position: marker.GetAbsOrigin(), angles: marker.GetAbsAngles() };
+    this.missingMarkers.add(name);
     this.warn(`missing info_teleport_destination ${name}`);
     return undefined;
   }
