@@ -173,7 +173,7 @@ function resetTracking(state: PlayerState, pawn: CSPlayerPawn | null): void {
 }
 
 function renderPlayer(slot: number, state: PlayerState): void {
-  hud.renderSession(slot, bots.mode, state, state.stats.summary(), state.latest, state.notice);
+  hud.renderSession(slot, bots.mode, bots.modeIssue, state, state.stats.summary(), state.latest, state.notice);
   hud.renderHistogramOverlay(slot, state);
   refreshSpeedHud(slot, state, sampledTick, true);
   state.dirty = false;
@@ -384,7 +384,7 @@ function setMode(controller: CSPlayerController, mode: PracticeMode): void {
     resetTracking(state, pawn);
     if (graphOwnerSlot === slot) publishGraphs();
   }
-  state.notice = pawn && !teleported ? `Lane ${lane} unavailable` : "";
+  state.notice = "";
   renderPlayer(slot, state);
 }
 

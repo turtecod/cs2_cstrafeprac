@@ -107,6 +107,7 @@ export class HudController {
   renderSession(
     slot: number,
     mode: PracticeMode,
+    modeIssue: string,
     {
       details, advancedEnabled, speedGraphEnabled, speedRefreshTicks, frozenSpeedTrace,
       histogramEnabled, graphTextSize, historyLimit,
@@ -116,6 +117,8 @@ export class HudController {
     notice: string,
   ): void {
     this.label(slot, "ModeText", "mode_text", mode.replaceAll("_", " "));
+    this.label(slot, "ModeIssue", "mode_issue", modeIssue);
+    this.toggle(slot, "ModeIssue", "is-hidden", !modeIssue);
     this.toggle(slot, "DetailsPanel", "is-hidden", !details);
     this.toggle(slot, "AdvancedPanel", "is-hidden", !(details || advancedEnabled));
     this.label(slot, "AdvancedSetting", "advanced_setting", advancedEnabled ? "ON" : "OFF");

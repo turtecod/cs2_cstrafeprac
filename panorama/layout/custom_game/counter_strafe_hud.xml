@@ -35,6 +35,7 @@
                     <Label id="DirectionDToA" class="Direction" text="{s:d_to_a_text}" hittest="false" />
                 </Panel>
             </Panel>
+            <Label id="ModeIssue" class="Hit is-hidden" text="{s:mode_issue}" hittest="false" />
             <Label id="HitText" class="Hit" text="{s:hit_text}" hittest="false" />
 
             <Panel id="AdvancedPanel" class="Advanced is-hidden" hittest="false">
