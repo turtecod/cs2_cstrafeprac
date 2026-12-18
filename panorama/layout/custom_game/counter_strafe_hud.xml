@@ -95,6 +95,20 @@
                     </Button>
                 </Panel>
                 <Panel class="SettingRow" hittest="false">
+                    <Label class="SettingLabel" text="Graph text size" hittest="false" />
+                    <Panel class="SettingOptions" hittest="false">
+                        <Button id="GraphTextSizeSmall" class="SettingButton GraphTextSizeButton">
+                            <Label text="Small" hittest="false" />
+                        </Button>
+                        <Button id="GraphTextSizeDefault" class="SettingButton GraphTextSizeButton">
+                            <Label text="Default" hittest="false" />
+                        </Button>
+                        <Button id="GraphTextSizeLarge" class="SettingButton GraphTextSizeButton">
+                            <Label text="Large" hittest="false" />
+                        </Button>
+                    </Panel>
+                </Panel>
+                <Panel class="SettingRow" hittest="false">
                     <Label class="SettingLabel" text="Recent attempts" hittest="false" />
                     <Panel class="SettingOptions" hittest="false">
                         <Label id="HistorySetting" class="SettingValue" text="{s:history_setting}" hittest="false" />

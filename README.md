@@ -57,7 +57,7 @@ Hammer에서 `F9`로 맵과 리소스를 빌드한 뒤 Tools 모드에서 CT로 
 
 봇과 월드 텍스트는 같은 맵을 사용하는 플레이어에게 공유됩니다. 모드를 바꾸면 공유 타겟의 동작이 바뀌고, 모드를 선택한 플레이어가 해당 레인으로 이동합니다. 등급, 통계, 상세 HUD는 플레이어 슬롯별로 관리하며 Tools 모드에서 스크립트를 다시 불러올 때 세션 통계와 연습 모드를 복원합니다.
 
-`!hud`의 **Speed graph**와 **Timing histogram**은 각 플레이어가 화면 오른쪽에 띄울 그래프를 따로 켜는 설정입니다. 둘 다 기본값은 `OFF`이며 `CLOSE`로 메뉴를 닫아도 켜 둔 그래프는 표시됩니다. **Recent attempts** 설정은 화면과 벽면 히스토그램에 함께 적용됩니다. HUD 변경을 적용하려면 빌드한 `maps/scripts/main.js`와 저장소의 `panorama/`를 애드온의 같은 상대 경로에 복사한 뒤 Hammer에서 맵을 다시 빌드합니다.
+`!hud`의 **Speed graph**와 **Timing histogram**은 각 플레이어가 화면 오른쪽에 띄울 그래프를 따로 켜는 설정입니다. 둘 다 기본값은 `OFF`이며 `CLOSE`로 메뉴를 닫아도 켜 둔 그래프는 표시됩니다. **Graph text size**의 `Small`, `Default`, `Large`는 두 화면 그래프에 함께 적용되며, 플레이어별 선택은 `!reset`과 스크립트 리로드 후에도 유지됩니다. **Recent attempts** 설정은 화면과 벽면 히스토그램에 함께 적용됩니다. HUD 변경을 적용하려면 빌드한 `maps/scripts/main.js`와 저장소의 `panorama/`를 애드온의 같은 상대 경로에 복사한 뒤 Hammer에서 맵을 다시 빌드합니다.
 
 기본 CS2 설정에서는 마우스 가운데 버튼의 위치 핑이 속도 그래프를 일시정지하거나 재개합니다. 핑에는 게임의 재사용 제한이 있습니다. `!hud`의 **Pause speed graph**와 채팅의 `!speedpause`도 같은 동작을 합니다. 가운데 버튼을 일시정지에 전용으로 쓰려면 로컬 콘솔에 `bind "MOUSE3" "say !speedpause"`를 입력합니다. 이 명령은 기존 가운데 버튼 바인딩을 바꿉니다. [Valve 기본 키 설정](https://github.com/SteamTracking/GameTracking-CS2/blob/980913a311f4f425dc4fdd2f01571d135aa04472/game/csgo/cfg/user_keys_default.vcfg#L49-L55)
 

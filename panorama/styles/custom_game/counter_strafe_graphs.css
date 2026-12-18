@@ -332,6 +332,65 @@
     color: #84baff;
 }
 
+.graph-text-small .Title {
+    font-size: 12px;
+}
+
+.graph-text-small .GraphValue {
+    font-size: 11px;
+}
+
+.graph-text-small .GraphAxisLabel,
+.graph-text-small .GraphNote,
+.graph-text-small .GraphLegend Label {
+    font-size: 10px;
+}
+
+.graph-text-small .HistogramCount,
+.graph-text-small .HistogramTick {
+    font-size: 9px;
+}
+
+.GraphCard.graph-text-large {
+    width: 482px;
+}
+
+.graph-text-large .Title {
+    font-size: 17px;
+}
+
+.graph-text-large .GraphValue {
+    font-size: 16px;
+}
+
+.graph-text-large .GraphAxisLabel,
+.graph-text-large .GraphNote,
+.graph-text-large .GraphLegend Label {
+    font-size: 15px;
+}
+
+.graph-text-large .HistogramBody,
+.graph-text-large .HistogramScale {
+    width: 442px;
+}
+
+.graph-text-large .HistogramColumn {
+    width: 26px;
+}
+
+.graph-text-large .HistogramCount,
+.graph-text-large .HistogramTick {
+    font-size: 14px;
+}
+
+.graph-text-large .HistogramCount {
+    height: 22px;
+}
+
+.graph-text-large .HistogramGrid {
+    margin-top: 22px;
+}
+
 /* Forty speed columns separated by 8px. Layer margins align the primitives. */
 .SpeedColumn0 { margin-left: 0px; }
 .SpeedColumn1 { margin-left: 8px; }
