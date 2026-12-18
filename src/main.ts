@@ -259,7 +259,7 @@ function flushTick(): void {
     graphOwnerSlot = fire.slot;
     graphsChanged = true;
   }
-  if (graphsChanged) publishGraphs();
+  if (hud.finishNativeGraphSetup() || graphsChanged) publishGraphs();
 
   for (const [slot, controller] of changed) {
     const state = players.get(slot);
