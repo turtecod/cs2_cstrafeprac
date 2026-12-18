@@ -70,7 +70,7 @@ Hammer에서 `F9`로 맵과 리소스를 빌드한 뒤 Tools 모드에서 CT로 
 
 ## 벽면 그래프
 
-CS2 전용 `csgo.fgd`가 `env_beam`을 제외하므로 기본 CS2 Hammer에서는 해당 클래스를 선택할 수 없습니다. 벽면 그래프는 `point_template`으로 `move_rope`와 `keyframe_rope` 쌍을 복제해 선과 막대를 그립니다. 스크립트가 각 끝점의 위치를 갱신하고, 축 숫자와 범례는 `point_worldtext`로 표시합니다. [CS2의 클래스 제외 목록](https://github.com/SteamTracking/GameTracking-CS2/blob/980913a311f4f425dc4fdd2f01571d135aa04472/game/csgo/csgo.fgd#L53-L75) · [Valve의 로프 엔티티 정의](https://github.com/SteamTracking/GameTracking-CS2/blob/980913a311f4f425dc4fdd2f01571d135aa04472/game/core/base.fgd#L2941-L2988)
+벽면 그래프는 `point_template`으로 복제한 `prop_dynamic` 모델을 회전하고 크기를 조절해 선과 막대를 그립니다. 스크립트는 선분의 양 끝에 맞춰 길이를 정하고, 칸 간격 안에 들어오는 폭의 모델을 고릅니다. 축 숫자와 범례는 `point_worldtext`로 표시합니다. [Valve의 모델 복제 예제](https://github.com/SteamTracking/GameTracking-CS2/blob/980913a311f4f425dc4fdd2f01571d135aa04472/content/csgo_addons/cs_script_demo/maps/scripts/chess.js#L3517-L3538) · [Valve의 모델 크기 조절 예제](https://github.com/SteamTracking/GameTracking-CS2/blob/980913a311f4f425dc4fdd2f01571d135aa04472/content/csgo_addons/cs_script_demo/maps/scripts/mdlchange.js#L17-L62)
 
 ### Hammer 배치
 
@@ -91,9 +91,42 @@ CS2 전용 `csgo.fgd`가 `env_beam`을 제외하므로 기본 CS2 Hammer에서�
 
 세 점을 벽보다 몇 유닛 앞의 같은 평면에 둡니다. 어두운 단색 배경에서 선과 라벨이 잘 보입니다.
 
-### 두 그래프가 공유하는 템플릿
+### 모델 설치와 컴파일
 
-벽면에 이미 배치한 `wt_*` 엔티티와 기준점을 재사용합니다. 아래 여덟 엔티티는 맵 전체에 한 세트만 배치합니다. 사격 구역 밖의 맵 내부에 모아 두고, 각 로프 쌍의 시작점과 끝점은 서로 다른 위치에 둡니다. `cs_graph_label`과 `cs_graph_label_template`을 만들어 뒀다면 그대로 재사용합니다.
+아래 PowerShell은 저장소 폴더에서 실행합니다. 설치 경로나 애드온 이름이 다르면 첫 두 줄을 바꿉니다. Workshop Tools를 연 상태에서 실행하고, `Game` 애드온 경로에 `strip_0.vmdl_c`부터 `strip_13.vmdl_c`까지 생성됐는지 확인합니다. [Workshop ResourceCompiler 실행 예](https://github.com/skink52/cs2mapping/blob/159a520b09371d4d2d62d020457290e087114a68/scripts/build_maps.ps1#L149-L160)
+
+```powershell
+$cs2Path = 'C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive'
+$addonName = 'cstrafe_practice'
+$addonContent = Join-Path $cs2Path "content\csgo_addons\$addonName"
+$resourceCompiler = Join-Path $cs2Path 'game\bin\win64\resourcecompiler.exe'
+
+npm run build
+if ($LASTEXITCODE -ne 0) { throw 'TypeScript bundle build failed' }
+New-Item -ItemType Directory -Force -Path "$addonContent\models", "$addonContent\materials", "$addonContent\maps\scripts" | Out-Null
+Copy-Item -Recurse -Force '.\models\*' "$addonContent\models"
+Copy-Item -Recurse -Force '.\materials\*' "$addonContent\materials"
+Copy-Item -Force '.\maps\scripts\main.js' "$addonContent\maps\scripts\main.js"
+& $resourceCompiler -r -i ("$addonContent\materials\cstrafe_practice\graph\strip.vmat" -replace '\\', '/') -nop4
+if ($LASTEXITCODE -ne 0) { throw 'Graph material compile failed' }
+& $resourceCompiler -r -i ("$addonContent\models\cstrafe_practice\graph\strip_*.vmdl" -replace '\\', '/') -nop4
+if ($LASTEXITCODE -ne 0) { throw 'Graph model compile failed' }
+```
+
+### 두 그래프가 공유하는 모델 템플릿
+
+벽면의 `wt_*` 엔티티, 모서리 기준점, `cs_graph_label`과 `cs_graph_label_template`을 재사용합니다. 사격 구역 밖에 아래 두 엔티티를 한 세트 배치합니다.
+
+| 이름 | 클래스 | Hammer 설정 |
+| --- | --- | --- |
+| `cs_graph_model` | `prop_dynamic` | **World Model** `models/cstrafe_practice/graph/strip_8.vmdl`, **Collisions** `Not Solid`, **Start Disabled** `Yes` |
+| `cs_graph_model_template` | `point_template` | **Template 1** `cs_graph_model`, **Asynchronous Spawn** `No`, **Don't remove template entities**와 **Preserve entity names** 해제 |
+
+맵을 저장하고 `F9`로 빌드해 실행한 뒤, 한 발 쏘거나 A/D 전환을 합니다. VConsole의 `native graph entities ready (Hammer prop model template)`는 복제본을 벽면에 배치했다는 뜻입니다. 모델을 로드하는 동안에는 문자 그래프가 표시됩니다. Workshop에 게시할 때는 스크립트가 고르는 14개 모델과 재질이 패키지에 포함됐는지 확인합니다. 컴파일러가 맵의 직접 참조만 수집한다면 사격 구역 밖의 비활성 `prop_dynamic`에 각 모델을 참조시켜 의존성을 명시할 수 있습니다.
+
+### 기존 로프 템플릿
+
+`cs_graph_model_template`이 없는 기존 맵에서는 아래 로프 템플릿을 사용합니다. 모델 템플릿과 기존 로프 템플릿을 모두 배치한 맵은 모델 템플릿을 우선 사용합니다.
 
 | 이름 | 클래스 | Hammer 설정 |
 | --- | --- | --- |
@@ -112,14 +145,14 @@ CS2 전용 `csgo.fgd`가 `env_beam`을 제외하므로 기본 CS2 Hammer에서�
 
 `npm run build`로 만든 `maps/scripts/main.js`를 애드온의 `content/csgo_addons/<addon_name>/maps/scripts/main.js`에 복사합니다. 맵을 저장하고 `F9`로 빌드해 실행한 뒤, 한 발 쏘거나 A/D 전환을 합니다. VConsole의 `native graph entities ready (Hammer rope templates)`는 스크립트가 로프와 라벨 복제본을 받아 배치했다는 뜻입니다. `using text fallback`이 출력되면 같은 줄에 적힌 템플릿 이름과 설정을 확인합니다.
 
-`ForceSpawn returned` 뒤의 `클래스/이름` 목록을 위 배치표와 대조합니다. 복제본에는 `cs_graph_label_2`처럼 숫자 접미사가 붙을 수 있습니다. 한 번의 템플릿 복제에서 전체 이름이 같은 로프 끝점이 여럿 반환되면 스크립트가 같은 위치로 옮깁니다. Hammer에서 각 **Template** 항목에는 배치표의 원본 이름을 입력하고, 각 원본 이름을 가진 엔티티가 하나씩 있는지 확인합니다. 로프 끝점에 이름 변경이 없다는 로그가 나오면 템플릿의 **Preserve entity names** 설정을 확인합니다.
+`ForceSpawn returned` 뒤의 `클래스/이름` 목록을 위 배치표와 대조합니다. 복제본에는 `cs_graph_label_2`처럼 숫자 접미사가 붙을 수 있습니다. 한 번의 템플릿 복제에서 전체 이름이 같은 로프 끝점이 여럿 반환되면 스크립트가 같은 위치로 옮깁니다. 막대 시작점만 반환되면 `cs_graph_bar_end`의 **Name**과 클래스, `cs_graph_bar_template`의 **Template 2**, 시작점의 **Next KeyFrame**을 확인합니다. Hammer에서 각 원본 이름을 가진 엔티티는 하나씩 배치합니다. 로프 끝점에 이름 변경이 없다는 로그가 나오면 템플릿의 **Preserve entity names** 설정을 확인합니다.
 
 ### 표시 내용
 
 - **속도**는 발사나 완료된 전환 전 31틱과 후 8틱의 수평 속도를 선형 축에 그립니다. 연속 표본 사이를 실선으로 연결하고 빠진 틱에서는 선을 끊습니다. `Stop`은 `15 u/s` 정지 기준, `Accuracy`는 무기·스코프별 정확도 기준입니다. `X`는 빗나간 발, `O`는 연습 봇에 명중한 발, 짧은 세로 눈금은 반대 방향 키를 누른 틱입니다.
 - **히스토그램**은 발사 여부와 관계없이 완료된 A/D 전환을 셉니다. 가운데 `PERFECT`는 0틱, 왼쪽 `OVERLAP`과 오른쪽 `UNDERLAP`은 `-7`부터 `+7`까지 1틱마다 한 막대를 사용합니다. 더 큰 편차는 양끝에 모이며 막대 위 숫자가 해당 구간의 정확한 횟수입니다. `!history` 또는 HUD 설정으로 최근 시도 범위를 바꿉니다.
 
-두 그래프는 최근 전환·발사나 범위 설정을 한 플레이어의 데이터를 공유합니다. `!reset`은 해당 기록을 비우고 HUD 및 범위 설정을 유지합니다. 레인 이동과 리스폰은 새 속도 추적을 시작합니다. 기준점이나 템플릿을 읽을 수 없으면 같은 `point_worldtext` 엔티티에 문자 그래프를 표시합니다.
+두 그래프는 최근 전환·발사나 범위 설정을 한 플레이어의 데이터를 공유합니다. `!reset`은 해당 기록을 비우고 HUD 및 범위 설정을 유지합니다. 레인 이동과 리스폰은 새 속도 추적을 시작합니다. 기준점이나 템플릿을 읽을 수 없으면 스크립트가 해당 벽면 `point_worldtext`를 활성화해 문자 그래프를 표시합니다.
 
 ## 판정 기준
 

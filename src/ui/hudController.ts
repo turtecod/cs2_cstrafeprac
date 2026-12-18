@@ -7,6 +7,7 @@ import type { PracticeMode } from "../game/botManager";
 import { NativeWallGraph } from "./nativeWallGraph";
 import { buildHistogramPlot, buildSpeedPlot, type PracticePlot } from "./practiceGeometry";
 import { formatSpeedGraph, formatTimingHistogram } from "./practiceGraphs";
+import { releaseGraphModelAssets } from "./wallGraphModels";
 import { WORLD_TEXT_BYTES, worldTextByteLength } from "./worldText";
 
 const GRADE_TEXT: Record<ShotGrade, string> = {
@@ -143,12 +144,13 @@ export class HudController {
   clearNativeGraphs(): void {
     this.histogramGraph.clear();
     this.speedGraph.clear();
+    releaseGraphModelAssets();
     this.nativeGraphsReady = false;
     this.nativeGraphSetupPending = false;
   }
 
   finishNativeGraphSetup(): boolean {
-    if (!this.nativeGraphSetupPending) return false;
+    if (!this.nativeGraphSetupPending || this.histogramGraph.loading || this.speedGraph.loading) return false;
     // Clone map templates after entity Think so their references have been initialized.
     this.nativeGraphSetupPending = false;
     this.nativeGraphsReady = true;
@@ -171,7 +173,10 @@ export class HudController {
     const previous = this.graphDisplays.get(name);
     if (previous?.key === key) return;
     const message = this.nativeGraphsReady && graph.available && graph.render(anchor, buildPlot()) ? "" : formatText();
-    if (previous?.message !== message) anchor.FireInput({ input: "SetMessage", value: message });
+    if (previous?.message !== message) {
+      anchor.FireInput({ input: "SetMessage", value: message });
+      if (message && !previous?.message) anchor.FireInput({ input: "Enable" });
+    }
     this.graphDisplays.set(name, { key, message });
   }
 
