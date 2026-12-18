@@ -3,6 +3,7 @@ import type { GraphPoint, PracticePlot } from "./practiceGeometry";
 
 type Vector = ReturnType<Entity["GetAbsOrigin"]>;
 type SpawnSpec = Parameters<typeof Entities.Spawn>[0][number];
+type GraphEntitySpec = SpawnSpec & { targetname: string };
 type Frame = {
   origin: Vector;
   right: Vector;
@@ -21,6 +22,7 @@ export class NativeWallGraph {
   private readonly labelName: string;
   private frame: Frame | undefined;
   private active = new Map<string, Entity>();
+  private nextSpawnId = 0;
   private failed = false;
 
   constructor(private readonly prefix: string) {
@@ -72,7 +74,7 @@ export class NativeWallGraph {
       return this.fail("plot exceeded the number of supported beam or label entities");
     }
 
-    const specs: SpawnSpec[] = [];
+    const specs: GraphEntitySpec[] = [];
     for (const stroke of plot.strokes) {
       if (stroke.start.x === stroke.end.x && stroke.start.y === stroke.end.y) continue;
       specs.push({
@@ -119,51 +121,81 @@ export class NativeWallGraph {
 
     const requested = new Map(specs.map((spec) => [JSON.stringify(spec), spec]));
     const next = new Map<string, Entity>();
-    const missing: [string, SpawnSpec][] = [];
+    const missing: [string, GraphEntitySpec][] = [];
     for (const [key, spec] of requested) {
       const existing = this.active.get(key);
       if (existing?.IsValid()) next.set(key, existing);
       else missing.push([key, spec]);
     }
 
+    // Spawn returns a set of entities. Use temporary names to match the results to the requests.
+    const pending = missing.map(([key, spec]) => ({ key, spec, name: `${spec.targetname}_pending_${++this.nextSpawnId}` }));
+    const byName = new Map(pending.map(({ name }) => [name, new Set<Entity>()]));
+    const owned = new Set<Entity>();
     try {
-      const created = missing.length > 0 ? Entities.Spawn(missing.map(([, spec]) => spec)) : [];
-      if (created.length !== missing.length || new Set(created).size !== missing.length) {
-        this.remove(created);
-        return this.fail("engine returned an incomplete plot");
-      }
-      for (const [index, [key, spec]] of missing.entries()) {
-        const entity = created[index];
-        if (!entity?.IsValid() || entity.GetClassName() !== spec.classname) {
-          this.remove(created);
-          return this.fail("engine returned an invalid graph entity");
+      const created = pending.length === 0 ? [] : Entities.Spawn(pending.map(({ spec, name }) => ({ ...spec, targetname: name })));
+      for (const entity of created) {
+        try {
+          if (!entity?.IsValid()) continue;
+          const matches = byName.get(entity.GetEntityName());
+          if (!matches) continue;
+          matches.add(entity);
+          owned.add(entity);
+        } catch {
+          // A returned wrapper can lack a readable name. Look it up by its assigned targetname below.
         }
+      }
+
+      const resolved: { key: string; spec: GraphEntitySpec; entity: Entity }[] = [];
+      for (const { key, spec, name } of pending) {
+        const matches = byName.get(name) ?? new Set<Entity>();
+        if (matches.size === 0) this.collectNamed(name, matches);
+        for (const entity of matches) owned.add(entity);
+        const detail = `${name} (expected ${spec.classname}, requested ${pending.length}, returned ${created.length})`;
+        const [entity] = matches;
+        if (!entity) throw new Error(`engine returned an incomplete plot: ${detail} had no valid named entity`);
+        if (matches.size !== 1) throw new Error(`engine returned duplicate graph entities: ${detail}`);
+
+        const actual = entity.GetClassName();
+        const supportedBeam = spec.classname === "env_beam" && actual === "beam";
+        if (actual !== spec.classname && !supportedBeam) {
+          throw new Error(`engine returned an invalid graph entity: ${detail}, got ${actual}`);
+        }
+        resolved.push({ key, spec, entity });
+      }
+
+      for (const { key, spec, entity } of resolved) {
+        entity.SetEntityName(spec.targetname);
         next.set(key, entity);
       }
+      const firstRender = this.active.size === 0 && next.size > 0;
       this.remove([...this.active].filter(([key, entity]) => next.get(key) !== entity).map(([, entity]) => entity));
       this.active = next;
+      if (firstRender) Console.Log(`[Counter-Strafe] ${this.prefix} native graph entities ready.`);
       return true;
-    } catch {
-      return this.fail("engine rejected runtime graph entities");
+    } catch (error) {
+      for (const { name } of pending) this.collectNamed(name, owned);
+      this.remove(owned);
+      return this.fail(error instanceof Error ? error.message : String(error));
     }
   }
 
   clear(): void {
     const old = new Set(this.active.values());
     this.active.clear();
-    for (const [name, classname] of [
-      [this.strokeName, "env_beam"],
-      [this.labelName, "point_worldtext"],
-    ] as const) {
-      try {
-        for (const entity of Entities.FindByName(name)) {
-          if (entity.IsValid() && entity.GetClassName() === classname) old.add(entity);
-        }
-      } catch {
-        // Retained handles still allow cleanup if a lookup is unavailable during teardown.
-      }
-    }
+    this.collectNamed(this.strokeName, old);
+    this.collectNamed(this.labelName, old);
     this.remove(old);
+  }
+
+  private collectNamed(name: string, handles: Set<Entity>): void {
+    try {
+      for (const entity of Entities.FindByName(name)) {
+        if (entity.IsValid()) handles.add(entity);
+      }
+    } catch {
+      // Retained handles still allow cleanup if a lookup is unavailable during teardown.
+    }
   }
 
   private marker(corner: "bl" | "br" | "tl"): Vector | undefined {
