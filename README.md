@@ -70,11 +70,11 @@ Hammer에서 `F9`로 맵과 리소스를 빌드한 뒤 Tools 모드에서 CT로 
 
 ## 벽면 그래프
 
-CS2 Workshop의 `cs_script`는 맵에 `env_beam` 엔티티를 생성할 수 있습니다. 이 프로젝트는 기본 게임의 `materials/sprites/white.vmat`을 빔 재질로 사용합니다. 그래프의 선과 막대는 배치된 빔이 그리며, 축 숫자와 범례에는 일반 텍스트를 씁니다. Blender나 이미지 편집기로 배경 패널을 꾸밀 수 있지만 두 그래프의 실시간 표시에는 Hammer와 이 애드온만 있으면 됩니다. [Valve의 빔 정의](https://github.com/SteamTracking/GameTracking-CS2/blob/980913a311f4f425dc4fdd2f01571d135aa04472/game/core/base.fgd#L1471-L1536) · [기본 게임 재질 목록](https://github.com/SteamTracking/GameTracking-CS2/blob/980913a311f4f425dc4fdd2f01571d135aa04472/game/csgo/pak01_dir.txt)
+벽면 그래프는 Hammer에서 맵에 포함한 `point_template`을 복제해 그립니다. 빔의 양쪽 끝에 연결된 `info_target`을 스크립트가 옮겨 선과 막대를 갱신하며, 축 숫자와 범례에는 월드 텍스트를 씁니다. 빔 재질은 기본 게임의 `materials/sprites/white.vmat`입니다. [Valve의 빔 정의](https://github.com/SteamTracking/GameTracking-CS2/blob/980913a311f4f425dc4fdd2f01571d135aa04472/game/core/base.fgd#L1471-L1536) · [Valve의 `point_template` 정의](https://github.com/SteamTracking/GameTracking-CS2/blob/980913a311f4f425dc4fdd2f01571d135aa04472/game/core/base.fgd#L4130-L4183)
 
 ### Hammer 배치
 
-기존 `wt_speed_graph`와 `wt_timing_histogram`의 글자가 플레이어 쪽을 향하도록 둡니다. 각 그래프에 아래 이름의 `info_target` 세 개를 배치합니다. 왼쪽과 오른쪽은 플레이어가 벽을 바라보는 방향을 기준으로 합니다.
+`point_worldtext`인 `wt_speed_graph`와 `wt_timing_histogram`을 각각 표시할 벽에 두고 글자가 플레이어 쪽을 향하게 합니다. 각 그래프에 `info_target` 세 개를 배치하고 Hammer의 **Object Properties → Name**에 아래 이름을 입력합니다. 왼쪽과 오른쪽은 플레이어가 벽을 바라보는 방향을 기준으로 합니다.
 
 플레이어가 사격 위치에서 벽을 정면으로 바라봤을 때, 그래프가 차지할 직사각형에 세 점을 찍습니다. `_br`은 `_bl`에서 오른쪽으로 240유닛, `_tl`은 `_bl`에서 위로 120유닛 떨어진 곳에 둡니다. Hammer의 월드 좌표에서 위는 `Z` 증가 방향입니다.
 
@@ -89,14 +89,31 @@ CS2 Workshop의 `cs_script`는 맵에 `env_beam` 엔티티를 생성할 수 있�
 | 속도 | `wt_speed_graph_bl` | `wt_speed_graph_br` | `wt_speed_graph_tl` |
 | 전환 | `wt_timing_histogram_bl` | `wt_timing_histogram_br` | `wt_timing_histogram_tl` |
 
-세 점을 벽보다 몇 유닛 앞의 같은 평면에 둡니다. 어두운 단색 배경에서 빔과 라벨이 잘 보입니다. 맵을 `F9`로 빌드한 뒤 사격 위치에서 확인합니다. 스크립트가 빔 재질과 엔티티 클래스를 사전 로드하는 동안은 문자 그래프가 표시됩니다. 그래프 엔티티가 연결되면 VConsole에 `native graph entities ready`가 출력됩니다. 속도 그래프의 빔은 사격 또는 A/D 전환 후 확인할 수 있습니다. 축과 라벨이 보이는데 빔만 안 보이면, `materials/sprites/white.vmat`을 지정한 꺼진 `env_beam`을 Hammer에 하나 배치해 맵에 재질 참조를 추가할 수 있습니다. 엔티티 생성이 실패하면 `using text fallback` 로그에서 요청한 클래스, 반환된 핸들의 유효성, 이름을 확인할 수 있습니다.
+세 점을 벽보다 몇 유닛 앞의 같은 평면에 둡니다. 어두운 단색 배경에서 빔과 라벨이 잘 보입니다.
+
+### 두 그래프가 공유하는 템플릿
+
+벽면의 `wt_*` 엔티티와 기준점에 더해, 아래 여섯 엔티티를 맵에 한 세트만 추가합니다. 표 순서대로 원본 네 개를 먼저 만들고, 두 `point_template`의 **Template** 항목에 원본을 연결합니다. 템플릿 원본은 사격 구역 밖에 모아도 됩니다. `cs_graph_beam_start`와 `cs_graph_beam_end`는 서로 다른 위치에 둡니다.
+
+| 이름 | 클래스 | Hammer 설정 |
+| --- | --- | --- |
+| `cs_graph_beam_start` | `info_target` | **Transmit to client (respect PVS)** 체크 |
+| `cs_graph_beam_end` | `info_target` | **Transmit to client (respect PVS)** 체크 |
+| `cs_graph_beam` | `env_beam` | **Start Entity** `cs_graph_beam_start`, **Ending Entity** `cs_graph_beam_end`, **Sprite Name** `materials/sprites/white.vmat`, **Life** `0`, **Brightness** `255`, **Noise Amplitude**, **Texture Scroll Rate**, **Damage** 모두 `0`. **Start On**은 해제 |
+| `cs_graph_label` | `point_worldtext` | **Message**에 임시 글자 입력. **Horizontal Justify**와 **Vertical Justify**는 Center, **Draw Fullbright**는 Yes, **Start Enabled**는 No. 예시 글꼴 `Arial`, **Font Size** `20`, **World Units Per Pixel** `0.25` |
+| `cs_graph_beam_template` | `point_template` | **Template 1** `cs_graph_beam`, **Template 2** `cs_graph_beam_start`, **Template 3** `cs_graph_beam_end` |
+| `cs_graph_label_template` | `point_template` | **Template 1** `cs_graph_label` |
+
+두 `point_template` 모두 **Asynchronous Spawn**을 No로 두고, Spawnflags의 **Don't remove template entities**와 **Preserve entity names (Don't do name fixup)**를 해제합니다. 특히 **Preserve entity names**를 해제해야 빔 복제본마다 자신의 시작점과 끝점이 연결됩니다.
+
+`npm run build`로 만든 `maps/scripts/main.js`를 애드온의 `content/csgo_addons/<addon_name>/maps/scripts/main.js`에 복사합니다. 맵을 저장하고 `F9`로 빌드해 실행한 뒤, 한 발 쏘거나 A/D 전환을 합니다. VConsole에 `native graph entities ready (Hammer point_template)`가 출력되면 그래프 엔티티가 연결된 것입니다. `using text fallback`이 출력되면 같은 줄에 적힌 템플릿 이름과 설정을 확인합니다.
 
 ### 표시 내용
 
 - **속도**는 발사나 완료된 전환 전 31틱과 후 8틱의 수평 속도를 선형 축에 그립니다. 연속 표본 사이를 실선으로 연결하고 빠진 틱에서는 선을 끊습니다. 노란색은 `15 u/s` 정지 기준, 민트색은 무기·스코프별 정확도 기준입니다. 빨간 `X`는 빗나간 발, 녹색 `O`는 연습 봇에 명중한 발, 보라색 눈금은 반대 방향 키를 누른 틱입니다.
 - **히스토그램**은 발사 여부와 관계없이 완료된 A/D 전환을 셉니다. 가운데 `PERFECT`는 0틱, 왼쪽 `OVERLAP`과 오른쪽 `UNDERLAP`은 `-7`부터 `+7`까지 1틱마다 한 막대를 사용합니다. 더 큰 편차는 양끝에 모이며 막대 위 숫자가 해당 구간의 정확한 횟수입니다. `!history` 또는 HUD 설정으로 최근 시도 범위를 바꿉니다.
 
-두 그래프는 최근 전환·발사나 범위 설정을 한 플레이어의 데이터를 공유합니다. `!reset`은 해당 기록을 비우고 HUD 및 범위 설정을 유지합니다. 레인 이동과 리스폰은 새 속도 추적을 시작합니다. 기준점이 없는 기존 맵과 엔진이 도형 생성을 거절한 맵은 같은 `point_worldtext` 엔티티에 문자 그래프를 표시합니다.
+두 그래프는 최근 전환·발사나 범위 설정을 한 플레이어의 데이터를 공유합니다. `!reset`은 해당 기록을 비우고 HUD 및 범위 설정을 유지합니다. 레인 이동과 리스폰은 새 속도 추적을 시작합니다. 기준점이나 템플릿을 읽을 수 없으면 같은 `point_worldtext` 엔티티에 문자 그래프를 표시합니다.
 
 ## 판정 기준
 
