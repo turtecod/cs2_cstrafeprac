@@ -1,10 +1,10 @@
-import { Console, CustomHudLayout, Entities, type Entity } from "cs_script/point_script";
+import { Console, CustomHudLayout, Entities, Instance, type CSPrecache, type Entity } from "cs_script/point_script";
 import type { SpeedTrace } from "../core/practiceHistory";
 import type { ShotGrade, ShotResult } from "../core/shotAnalyzer";
 import type { CounterStrafeTimingSummary, StatsBucketSummary, StatsSummary } from "../core/statsManager";
 import type { ShotTransition, TransitionType } from "../core/strafeTracker";
 import type { PracticeMode } from "../game/botManager";
-import { NativeWallGraph } from "./nativeWallGraph";
+import { BEAM_MATERIAL, NativeWallGraph } from "./nativeWallGraph";
 import { buildHistogramPlot, buildSpeedPlot, type PracticePlot } from "./practiceGeometry";
 import { formatSpeedGraph, formatTimingHistogram } from "./practiceGraphs";
 import { WORLD_TEXT_BYTES, worldTextByteLength } from "./worldText";
@@ -44,6 +44,10 @@ export class HudController {
   private readonly histogramGraph = new NativeWallGraph("wt_timing_histogram");
   private readonly speedGraph = new NativeWallGraph("wt_speed_graph");
   private readonly graphDisplays = new Map<string, { key: string; message: string }>();
+  private graphPrecache: CSPrecache | undefined;
+  private graphPrecacheRequested = false;
+  private graphLoadDeadline: number | undefined;
+  private nativeGraphsReady = false;
 
   refreshEntities(): void {
     for (const slot of this.playerValues.keys()) this.activeLayout?.ResetForPlayer(slot);
@@ -57,6 +61,7 @@ export class HudController {
     for (const name of ["wt_feedback", "wt_stats", "wt_timing_histogram", "wt_speed_graph", "snd_perfect", "snd_fail"]) {
       this.find(name);
     }
+    this.prepareNativeGraphs();
   }
 
   owns(layout: CustomHudLayout): boolean {
@@ -139,6 +144,52 @@ export class HudController {
   clearNativeGraphs(): void {
     this.histogramGraph.clear();
     this.speedGraph.clear();
+    this.nativeGraphsReady = false;
+    this.graphLoadDeadline = undefined;
+    const precache = this.graphPrecache;
+    this.graphPrecache = undefined;
+    this.graphPrecacheRequested = false;
+    try {
+      precache?.Release();
+    } catch (error) {
+      Console.Log(`[Counter-Strafe] unable to release native graph precache: ${String(error)}`);
+    }
+  }
+
+  finishNativeGraphSetup(): boolean {
+    const deadline = this.graphLoadDeadline;
+    if (deadline === undefined) return false;
+    try {
+      if (this.graphPrecache && !this.graphPrecache.IsServerLoaded()) {
+        if (Instance.GetGameTime() < deadline) return false;
+        Console.Log("[Counter-Strafe] native graph precache still pending; trying runtime spawn.");
+      }
+    } catch (error) {
+      Console.Log(`[Counter-Strafe] unable to check native graph precache: ${String(error)}`);
+    }
+    this.graphLoadDeadline = undefined;
+    this.nativeGraphsReady = true;
+    this.graphDisplays.clear();
+    return true;
+  }
+
+  private prepareNativeGraphs(): void {
+    this.nativeGraphsReady = false;
+    this.graphLoadDeadline = undefined;
+    if (!this.histogramGraph.available && !this.speedGraph.available) return;
+
+    // The first native spawn happens after entity Think, not inside map activation.
+    this.graphLoadDeadline = Instance.GetGameTime() + 3;
+    if (this.graphPrecacheRequested || typeof Instance.Precache !== "function") return;
+    this.graphPrecacheRequested = true;
+    try {
+      this.graphPrecache = Instance.Precache({
+        entities: ["env_beam", "point_worldtext"],
+        resources: [BEAM_MATERIAL],
+      });
+    } catch (error) {
+      Console.Log(`[Counter-Strafe] unable to precache native graph resources: ${String(error)}`);
+    }
   }
 
   private publishGraph(
@@ -155,7 +206,7 @@ export class HudController {
     }
     const previous = this.graphDisplays.get(name);
     if (previous?.key === key) return;
-    const message = graph.available && graph.render(anchor, buildPlot()) ? "" : formatText();
+    const message = this.nativeGraphsReady && graph.available && graph.render(anchor, buildPlot()) ? "" : formatText();
     if (previous?.message !== message) anchor.FireInput({ input: "SetMessage", value: message });
     this.graphDisplays.set(name, { key, message });
   }

@@ -89,7 +89,7 @@ CS2 Workshop의 `cs_script`는 맵에 `env_beam` 엔티티를 생성할 수 있�
 | 속도 | `wt_speed_graph_bl` | `wt_speed_graph_br` | `wt_speed_graph_tl` |
 | 전환 | `wt_timing_histogram_bl` | `wt_timing_histogram_br` | `wt_timing_histogram_tl` |
 
-세 점을 벽보다 몇 유닛 앞의 같은 평면에 둡니다. 어두운 단색 배경에서 빔과 라벨이 잘 보입니다. 맵을 `F9`로 빌드한 뒤 사격 위치에서 확인합니다. VConsole의 `native graph entities ready`는 그래프 엔티티 생성이 끝났음을 뜻합니다. 축과 라벨은 보이지만 빔이 안 보이면, `materials/sprites/white.vmat`을 지정한 꺼진 `env_beam`을 Hammer에 하나 배치해 맵에 재질 참조를 추가할 수 있습니다. 엔티티 생성 결과가 잘못된 경우 `using text fallback` 메시지에 문제가 생긴 대상 이름과 요청한 클래스가 표시됩니다.
+세 점을 벽보다 몇 유닛 앞의 같은 평면에 둡니다. 어두운 단색 배경에서 빔과 라벨이 잘 보입니다. 맵을 `F9`로 빌드한 뒤 사격 위치에서 확인합니다. 스크립트가 빔 재질과 엔티티 클래스를 사전 로드하는 동안은 문자 그래프가 표시됩니다. 그래프 엔티티가 연결되면 VConsole에 `native graph entities ready`가 출력됩니다. 속도 그래프의 빔은 사격 또는 A/D 전환 후 확인할 수 있습니다. 축과 라벨이 보이는데 빔만 안 보이면, `materials/sprites/white.vmat`을 지정한 꺼진 `env_beam`을 Hammer에 하나 배치해 맵에 재질 참조를 추가할 수 있습니다. 엔티티 생성이 실패하면 `using text fallback` 로그에서 요청한 클래스, 반환된 핸들의 유효성, 이름을 확인할 수 있습니다.
 
 ### 표시 내용
 
