@@ -57,6 +57,23 @@
                         <Label text="CLOSE" hittest="false" />
                     </Button>
                 </Panel>
+                <Panel id="StaticBotCountSetting" class="SettingRow is-hidden" hittest="false">
+                    <Label class="SettingLabel" text="STATIC bots" hittest="false" />
+                    <Panel class="SettingOptions" hittest="false">
+                        <Button id="StaticBotCount1" class="SettingButton">
+                            <Label text="1" hittest="false" />
+                        </Button>
+                        <Button id="StaticBotCount5" class="SettingButton">
+                            <Label text="5" hittest="false" />
+                        </Button>
+                        <Button id="StaticBotCount10" class="SettingButton">
+                            <Label text="10" hittest="false" />
+                        </Button>
+                        <Button id="StaticBotCount20" class="SettingButton">
+                            <Label text="20" hittest="false" />
+                        </Button>
+                    </Panel>
+                </Panel>
                 <Panel class="SettingRow" hittest="false">
                     <Label class="SettingLabel" text="Pin advanced stats" hittest="false" />
                     <Button id="ToggleAdvanced" class="SettingButton SettingToggle">

@@ -9,7 +9,7 @@ import {
 import type { ShotGrade, ShotResult } from "../core/shotAnalyzer";
 import type { CounterStrafeTimingSummary, StatsBucketSummary, StatsSummary } from "../core/statsManager";
 import type { ShotTransition, TransitionType } from "../core/strafeTracker";
-import type { PracticeMode } from "../game/botManager";
+import { STATIC_BOT_COUNTS, type PracticeMode, type StaticBotCount } from "../game/botManager";
 import { renderHistogramOverlay, renderSpeedOverlay, type GraphHudView } from "./hudGraphs";
 import { NativeWallGraph } from "./nativeWallGraph";
 import { buildHistogramPlot, buildSpeedPlot, type PracticePlot } from "./practiceGeometry";
@@ -106,8 +106,7 @@ export class HudController {
 
   renderSession(
     slot: number,
-    mode: PracticeMode,
-    modeIssue: string,
+    { mode, modeIssue, staticBotCount }: { mode: PracticeMode; modeIssue: string; staticBotCount: StaticBotCount },
     {
       details, advancedEnabled, speedGraphEnabled, speedRefreshTicks, frozenSpeedTrace,
       histogramEnabled, graphTextSize, historyLimit,
@@ -120,6 +119,10 @@ export class HudController {
     this.label(slot, "ModeIssue", "mode_issue", modeIssue);
     this.toggle(slot, "ModeIssue", "is-hidden", !modeIssue);
     this.toggle(slot, "DetailsPanel", "is-hidden", !details);
+    this.toggle(slot, "StaticBotCountSetting", "is-hidden", mode !== "STATIC");
+    for (const count of STATIC_BOT_COUNTS) {
+      this.toggle(slot, `StaticBotCount${count}`, "is-selected", count === staticBotCount);
+    }
     this.toggle(slot, "AdvancedPanel", "is-hidden", !(details || advancedEnabled));
     this.label(slot, "AdvancedSetting", "advanced_setting", advancedEnabled ? "ON" : "OFF");
     this.toggle(slot, "SpeedGraphOverlay", "is-hidden", !speedGraphEnabled);
