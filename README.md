@@ -34,11 +34,14 @@ CS2가 설치되지 않은 빌드 환경에서는 `npm run types:valve`를 실�
 | `snd_fail` | `point_soundevent` | 이동 중 또는 공중 사격 시 재생 |
 | `spawn_lane_open` | `info_teleport_destination` | 오픈 레인 시작점 |
 | `spawn_lane_peek` | `info_teleport_destination` | 타겟 시야가 차단되는 코너 뒤 시작점 |
-| `bot_spot_1`–`bot_spot_3` | `info_teleport_destination` | 거리별 고정 타겟, 유효 헤드샷마다 다음 위치로 순환 |
+| `bot_static_spot` | `info_teleport_destination` | STATIC 타겟 후보 위치. 모든 마커에 같은 이름을 쓰고 위치를 각각 다르게 배치 |
+| `bot_spot_1`–`bot_spot_3` | `info_teleport_destination` | `bot_static_spot`이 없는 기존 맵의 고정 타겟 위치. 유효 헤드샷마다 다음 위치로 순환 |
 | `bot_spot_4` | `info_teleport_destination` | 코너를 나왔을 때 보이는 피킹 타겟 |
 | `bot_spot_5`, `bot_spot_6` | `info_teleport_destination` | 같은 높이의 무빙 타겟 왕복 구간. 두 지점 사이에 장애물이 없어야 함 |
 
-Hammer에서 `F9`로 맵과 리소스를 빌드한 뒤 Tools 모드에서 CT로 입장합니다. 스크립트는 연습용 T 봇 한 명을 설정합니다. 현재 게임 모드가 봇 쿼터를 적용하지 않으면 로컬 Tools 콘솔에서 `bot_add_t`로 추가할 수 있습니다. 봇이나 마커가 빠져도 사격 판정은 동작하며, 누락된 엔티티는 서버 콘솔에 표시됩니다. HUD가 없는 경우 `point_worldtext`와 서버 콘솔에서 피드백을 볼 수 있습니다.
+Hammer에서 `F9`로 맵과 리소스를 빌드한 뒤 Tools 모드에서 CT로 입장합니다. 기본값은 연습용 T 봇 한 명입니다. STATIC의 `!hud`에서 **STATIC bots**를 선택하면 `bot_static_spot` 중 서로 다른 위치에 `1`, `5`, `10`, `20`명을 무작위로 배치합니다. 빈 마커가 있으면 유효 헤드샷을 맞은 봇만 빈자리로 옮겨집니다. 마커가 부족하면 배치 수가 줄어듭니다. 20명으로 연습하려면 CT 플레이어를 포함해 서버에 최소 21개 플레이어 슬롯이 필요합니다.
+
+현재 게임 모드가 봇 쿼터를 적용하지 않으면 로컬 Tools 콘솔에서 `bot_add_t`로 추가할 수 있습니다. 봇이나 마커가 빠져도 사격 판정은 동작하며, 누락된 엔티티는 서버 콘솔에 표시됩니다. HUD가 없는 경우 `point_worldtext`와 서버 콘솔에서 피드백을 볼 수 있습니다.
 
 ## 연습 명령어
 
@@ -46,7 +49,7 @@ Hammer에서 `F9`로 맵과 리소스를 빌드한 뒤 Tools 모드에서 CT로 
 | --- | --- |
 | `!ak`, `!m4`, `!m4a1`, `!awp`, `!deagle`, `!usp` | 기존 무기를 제거하고 선택한 무기 지급. `!m4`는 M4A4, `!m4a1`은 M4A1-S |
 | `!lane`, `!peek` | 오픈 레인 또는 피킹 코너로 이동 |
-| `!mode static` | 고정 타겟. 유효한 헤드샷 후 타겟이 다음 위치로 이동 |
+| `!mode static` | 고정 타겟을 위치 마커에 다시 배치. 유효 헤드샷을 맞은 타겟은 빈 마커가 있으면 이동 |
 | `!mode peek` | 코너 피킹. 타겟 시야가 열린 뒤 첫 발까지의 시간을 측정 |
 | `!mode move` | 두 지점 사이를 왕복하는 타겟 |
 | `!reset` | 명령을 입력한 플레이어의 세션 통계 초기화 |

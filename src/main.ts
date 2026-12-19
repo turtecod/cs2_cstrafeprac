@@ -24,7 +24,7 @@ import {
 import { analyzeShot, isSuccessfulShot, type ShotResult } from "./core/shotAnalyzer";
 import { StatsManager, type StatsSnapshot } from "./core/statsManager";
 import { StrafeTracker, TICK_MS, type ShotTransition, type StrafeTrackerSnapshot } from "./core/strafeTracker";
-import { BotManager, type PracticeMode } from "./game/botManager";
+import { BotManager, STATIC_BOT_COUNTS, type PracticeMode, type StaticBotCount } from "./game/botManager";
 import { givePracticeWeapon, parseChatCommand, type PracticeCommand } from "./game/chatCommands";
 import { configurePracticeEnvironment, prepareRound } from "./game/envSetup";
 import { GRAPH_TEXT_SIZE_OPTIONS, HudController, type GraphTextSize, type ShotFeedback } from "./ui/hudController";
@@ -72,6 +72,7 @@ interface PlayerMemory {
 interface ReloadMemory {
   version: 1;
   mode: PracticeMode;
+  staticBotCount?: StaticBotCount;
   players: [number, PlayerMemory][];
   graphOwnerSlot?: number | null;
 }
@@ -97,6 +98,9 @@ interface TargetHit {
 const modesByButton: ReadonlyMap<string, PracticeMode> = new Map([
   ["ModeStatic", "STATIC"], ["ModePeek", "PEEK_CORNER"], ["ModeMoving", "MOVING_TARGET"],
 ]);
+const staticBotCountByButton: ReadonlyMap<string, StaticBotCount> = new Map(
+  STATIC_BOT_COUNTS.map((count) => [`StaticBotCount${count}`, count]),
+);
 const historyLimitsByButton: ReadonlyMap<string, number> = new Map(
   HISTORY_LIMIT_OPTIONS.map((limit) => [`History${limit}`, limit]),
 );
@@ -173,7 +177,7 @@ function resetTracking(state: PlayerState, pawn: CSPlayerPawn | null): void {
 }
 
 function renderPlayer(slot: number, state: PlayerState): void {
-  hud.renderSession(slot, bots.mode, bots.modeIssue, state, state.stats.summary(), state.latest, state.notice);
+  hud.renderSession(slot, bots, state, state.stats.summary(), state.latest, state.notice);
   hud.renderHistogramOverlay(slot, state);
   refreshSpeedHud(slot, state, sampledTick, true);
   state.dirty = false;
@@ -479,6 +483,7 @@ Instance.OnPlayerDisconnect(({ playerSlot }) => {
 });
 
 Instance.OnPlayerReset(({ player }) => {
+  bots.onPlayerReset(player);
   const controller = player.GetPlayerController();
   if (!isTrainee(controller)) return;
   const slot = controller.GetPlayerSlot();
@@ -541,11 +546,16 @@ Instance.OnCustomHudClicked(({ player, layout, buttonId }) => {
   const state = players.get(slot);
   if (!state?.details) return;
   const mode = modesByButton.get(buttonId);
+  const staticBotCount = staticBotCountByButton.get(buttonId);
   const historyLimit = historyLimitsByButton.get(buttonId);
   const speedRefreshTicks = speedRefreshByButton.get(buttonId);
   const graphTextSize = graphTextSizeByButton.get(buttonId);
   if (mode) setMode(player, mode);
-  else if (buttonId === "CloseDetails") applyCommand(player, { type: "hud" });
+  else if (staticBotCount !== undefined && bots.mode === "STATIC") {
+    bots.setStaticBotCount(staticBotCount);
+    for (const playerState of players.values()) playerState.dirty = true;
+    renderPlayer(slot, state);
+  } else if (buttonId === "CloseDetails") applyCommand(player, { type: "hud" });
   else if (buttonId === "ToggleAdvanced") applyCommand(player, { type: "advanced" });
   else if (buttonId === "ToggleSpeedPause") applyCommand(player, { type: "speed-pause" });
   else if (historyLimit !== undefined) applyCommand(player, { type: "history", limit: historyLimit });
@@ -569,6 +579,7 @@ Instance.OnScriptReload<ReloadMemory>({
     return {
       version: 1,
       mode: bots.mode,
+      staticBotCount: bots.staticBotCount,
       graphOwnerSlot: graphOwnerSlot ?? null,
       players: [...players].map(([slot, state]) => [slot, {
         tracker: state.tracker.snapshot(), stats: state.stats.snapshot(), details: state.details,
@@ -582,10 +593,14 @@ Instance.OnScriptReload<ReloadMemory>({
   },
   after: (memory) => {
     graphOwnerSlot = undefined;
+    if (memory?.version === 1) {
+      const count = STATIC_BOT_COUNTS.find((option) => option === memory.staticBotCount);
+      if (count !== undefined) bots.setStaticBotCount(count);
+      bots.setMode(memory.mode);
+    }
     resetRound();
     players.clear();
     if (memory?.version === 1) {
-      bots.setMode(memory.mode);
       for (const [slot, saved] of memory.players) {
         const controller = Instance.GetPlayerController(slot);
         if (!isTrainee(controller)) continue;

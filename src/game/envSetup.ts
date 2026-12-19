@@ -13,7 +13,6 @@ export function configurePracticeEnvironment(): void {
   Console.SetConvar("bot_stop", "1");
   Console.SetConvar("bot_dont_shoot", true);
   Console.SetConvar("bot_quota_mode", "normal");
-  Console.SetConvar("bot_quota", 1);
 }
 
 export function prepareRound(): void {
