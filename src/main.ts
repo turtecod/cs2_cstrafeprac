@@ -12,11 +12,17 @@ import { getAccuracyThreshold } from "./config/weapons";
 import {
   DEFAULT_HISTORY_LIMIT,
   DEFAULT_SPEED_REFRESH_TICKS,
+  HISTOGRAM_FILTERS,
   HISTORY_LIMIT_OPTIONS,
+  HUD_SPEED_WINDOW_TICKS,
   SPEED_REFRESH_OPTIONS,
+  SPEED_WINDOW_TICKS,
+  isHistogramFilter,
   isHistoryLimit,
   isSpeedRefreshTicks,
   PracticeHistory,
+  sliceSpeedTrace,
+  type HistogramFilter,
   type PracticeHistorySnapshot,
   type SpeedRefreshTicks,
   type SpeedTrace,
@@ -40,6 +46,7 @@ interface PlayerState {
   frozenSpeedTrace: SpeedTrace | null | undefined;
   lastSpeedHudTick: number | undefined;
   histogramEnabled: boolean;
+  histogramFilter: HistogramFilter;
   graphTextSize: GraphTextSize;
   historyLimit: number;
   history: PracticeHistory;
@@ -60,6 +67,7 @@ interface PlayerMemory {
   speedRefreshTicks?: SpeedRefreshTicks;
   frozenSpeedTrace?: SpeedTrace | null;
   histogramEnabled?: boolean;
+  histogramFilter?: HistogramFilter;
   graphTextSize?: GraphTextSize;
   historyLimit?: number;
   history?: PracticeHistorySnapshot;
@@ -95,6 +103,11 @@ interface TargetHit {
   headshot: boolean;
 }
 
+interface RecordedFire {
+  fire: GunFire;
+  transition: ShotTransition;
+}
+
 const modesByButton: ReadonlyMap<string, PracticeMode> = new Map([
   ["ModeStatic", "STATIC"], ["ModePeek", "PEEK_CORNER"], ["ModeMoving", "MOVING_TARGET"],
 ]);
@@ -103,6 +116,9 @@ const staticBotCountByButton: ReadonlyMap<string, StaticBotCount> = new Map(
 );
 const historyLimitsByButton: ReadonlyMap<string, number> = new Map(
   HISTORY_LIMIT_OPTIONS.map((limit) => [`History${limit}`, limit]),
+);
+const histogramFiltersByButton: ReadonlyMap<string, HistogramFilter> = new Map(
+  HISTOGRAM_FILTERS.map((filter) => [`HistogramFilter_${filter}`, filter]),
 );
 const speedRefreshByButton: ReadonlyMap<string, SpeedRefreshTicks> = new Map(
   SPEED_REFRESH_OPTIONS.map((interval) => [`SpeedRefresh${interval}`, interval]),
@@ -133,6 +149,7 @@ function newState(memory?: PlayerMemory): PlayerState {
     frozenSpeedTrace: memory?.frozenSpeedTrace,
     lastSpeedHudTick: undefined,
     histogramEnabled: memory?.histogramEnabled ?? false,
+    histogramFilter: isHistogramFilter(memory?.histogramFilter) ? memory.histogramFilter : "all",
     graphTextSize: GRAPH_TEXT_SIZE_OPTIONS.find((size) => size === memory?.graphTextSize) ?? "Default",
     historyLimit: isHistoryLimit(historyLimit) ? historyLimit : DEFAULT_HISTORY_LIMIT,
     history: new PracticeHistory(memory?.history),
@@ -183,9 +200,10 @@ function renderPlayer(slot: number, state: PlayerState): void {
   state.dirty = false;
 }
 
-function displayedSpeedTrace(state: PlayerState | undefined): SpeedTrace | null {
+function displayedSpeedTrace(state: PlayerState | undefined, windowTicks: number): SpeedTrace | null {
   if (!state) return null;
-  return state.frozenSpeedTrace === undefined ? state.history.speedTrace() : state.frozenSpeedTrace;
+  if (state.frozenSpeedTrace === undefined) return state.history.speedTrace(windowTicks);
+  return state.frozenSpeedTrace && sliceSpeedTrace(state.frozenSpeedTrace, windowTicks);
 }
 
 function speedRefreshDue(lastTick: number | undefined, tick: number, interval: SpeedRefreshTicks): boolean {
@@ -197,7 +215,7 @@ function refreshSpeedHud(slot: number, state: PlayerState, tick: number, force =
   if (!force && (state.frozenSpeedTrace !== undefined || !speedRefreshDue(state.lastSpeedHudTick, tick, state.speedRefreshTicks))) {
     return;
   }
-  hud.renderSpeedGraphOverlay(slot, displayedSpeedTrace(state));
+  hud.renderSpeedGraphOverlay(slot, displayedSpeedTrace(state, HUD_SPEED_WINDOW_TICKS));
   state.lastSpeedHudTick = tick;
 }
 
@@ -207,12 +225,13 @@ function wallGraphOwner(): PlayerState | undefined {
 
 function publishGraphs(state = wallGraphOwner()): void {
   const limit = state?.historyLimit ?? DEFAULT_HISTORY_LIMIT;
-  hud.publishHistogramGraph(state?.history.recentAttempts(limit) ?? [], limit);
+  const filter = state?.histogramFilter ?? "all";
+  hud.publishHistogramGraph(state?.history.recentAttempts(limit, filter) ?? [], limit, filter);
   publishSpeedGraph(state);
 }
 
 function publishSpeedGraph(state: PlayerState | undefined): void {
-  hud.publishSpeedGraph(displayedSpeedTrace(state), state?.frozenSpeedTrace !== undefined);
+  hud.publishSpeedGraph(displayedSpeedTrace(state, SPEED_WINDOW_TICKS), state?.frozenSpeedTrace !== undefined);
   lastWallSpeedTick = sampledTick;
 }
 
@@ -245,7 +264,7 @@ function samplePlayers(tick: number, timeMs: number): boolean {
     state.history.recordSample(tick, speed2D, threshold);
     const attempt = state.tracker.update({ left, right, speed2D, timeMs });
     if (attempt?.counterPressTime != null) {
-      state.history.recordAttempt(attempt.deltaTicks, tickOf(attempt.counterPressTime));
+      state.history.recordAttempt(attempt.deltaTicks, tickOf(attempt.counterPressTime), tick);
       graphOwnerSlot = slot;
       graphsChanged = true;
       hud.renderHistogramOverlay(slot, state);
@@ -289,9 +308,9 @@ function flushTick(): void {
   }
 
   // Gun-fire and damage callbacks can arrive in either order during a tick.
-  const fired = new Map<CSWeaponBase, { fire: GunFire; transition: ShotTransition }>();
+  const fired = new Map<CSWeaponBase, RecordedFire>();
   const changed = new Map<number, CSPlayerController>();
-  const recordedFires: GunFire[] = [];
+  const recordedFires: RecordedFire[] = [];
   for (const fire of pendingShots.splice(0)) {
     const controller = Instance.GetPlayerController(fire.slot);
     const state = players.get(fire.slot);
@@ -303,8 +322,9 @@ function flushTick(): void {
     state.latest = { shot: fire.shot, transition, peekReactionMs };
     state.notice = "";
     state.stats.recordShot(fire.shot, transition);
-    fired.set(fire.weapon, { fire, transition });
-    recordedFires.push(fire);
+    const firedShot = { fire, transition };
+    fired.set(fire.weapon, firedShot);
+    recordedFires.push(firedShot);
     changed.set(fire.slot, controller);
     hud.publishShot(controller.GetPlayerName(), state.latest);
   }
@@ -333,10 +353,15 @@ function flushTick(): void {
     }
   }
 
-  for (const fire of recordedFires) {
+  for (const { fire, transition } of recordedFires) {
     const state = players.get(fire.slot);
     if (!state || state.stats !== fire.stats) continue;
-    state.history.recordShot(tickOf(fire.timeMs), fire.shot.speed2D, fire.shot.threshold, countedHits.has(fire));
+    const fireTick = tickOf(fire.timeMs);
+    const hit = countedHits.has(fire);
+    if (transition.counterPressTime !== null && fire.tracker === state.tracker) {
+      state.history.recordAttemptResult(tickOf(transition.counterPressTime), fireTick, hit);
+    }
+    state.history.recordShot(fireTick, fire.shot.speed2D, fire.shot.threshold, hit);
     graphOwnerSlot = fire.slot;
     graphsChanged = true;
   }
@@ -430,7 +455,8 @@ function applyCommand(controller: CSPlayerController, command: PracticeCommand):
       state.details = !state.details;
       break;
     case "speed-pause":
-      state.frozenSpeedTrace = state.frozenSpeedTrace === undefined ? state.history.speedTrace() : undefined;
+      state.frozenSpeedTrace = state.frozenSpeedTrace === undefined
+        ? state.history.speedTrace(HUD_SPEED_WINDOW_TICKS) : undefined;
       state.notice = state.frozenSpeedTrace === undefined ? "Speed graph resumed" : "Speed graph paused";
       if (graphOwnerSlot === slot) publishSpeedGraph(state);
       break;
@@ -548,6 +574,7 @@ Instance.OnCustomHudClicked(({ player, layout, buttonId }) => {
   const mode = modesByButton.get(buttonId);
   const staticBotCount = staticBotCountByButton.get(buttonId);
   const historyLimit = historyLimitsByButton.get(buttonId);
+  const histogramFilter = histogramFiltersByButton.get(buttonId);
   const speedRefreshTicks = speedRefreshByButton.get(buttonId);
   const graphTextSize = graphTextSizeByButton.get(buttonId);
   if (mode) setMode(player, mode);
@@ -559,7 +586,12 @@ Instance.OnCustomHudClicked(({ player, layout, buttonId }) => {
   else if (buttonId === "ToggleAdvanced") applyCommand(player, { type: "advanced" });
   else if (buttonId === "ToggleSpeedPause") applyCommand(player, { type: "speed-pause" });
   else if (historyLimit !== undefined) applyCommand(player, { type: "history", limit: historyLimit });
-  else if (speedRefreshTicks !== undefined) {
+  else if (histogramFilter !== undefined) {
+    state.histogramFilter = histogramFilter;
+    graphOwnerSlot = slot;
+    publishGraphs(state);
+    renderPlayer(slot, state);
+  } else if (speedRefreshTicks !== undefined) {
     state.speedRefreshTicks = speedRefreshTicks;
     if (graphOwnerSlot === slot) publishSpeedGraph(state);
     renderPlayer(slot, state);
@@ -585,6 +617,7 @@ Instance.OnScriptReload<ReloadMemory>({
         tracker: state.tracker.snapshot(), stats: state.stats.snapshot(), details: state.details,
         advancedEnabled: state.advancedEnabled, historyLimit: state.historyLimit, history: state.history.snapshot(),
         speedGraphEnabled: state.speedGraphEnabled, histogramEnabled: state.histogramEnabled,
+        histogramFilter: state.histogramFilter,
         speedRefreshTicks: state.speedRefreshTicks, graphTextSize: state.graphTextSize,
         ...(state.frozenSpeedTrace === undefined ? {} : { frozenSpeedTrace: state.frozenSpeedTrace }),
         latest: state.latest, notice: state.notice, exposed: state.exposed, exposedSinceMs: state.exposedSinceMs,

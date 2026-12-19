@@ -3,18 +3,22 @@ import {
   HISTOGRAM_TICK_RADIUS,
   SPEED_WINDOW_TICKS,
   timingHistogram,
+  type HistogramFilter,
   type SpeedTrace,
 } from "../core/practiceHistory";
 import { PERFECT_STOP_SPEED } from "../core/shotAnalyzer";
-import { speedPlotCeiling } from "./practiceGeometry";
+import { emptyHistogramMessage, speedPlotCeiling } from "./practiceGeometry";
 import { WORLD_TEXT_BYTES, worldTextByteLength } from "./worldText";
 
 const histogramHeight = 5;
 
-export function formatTimingHistogram(attempts: readonly number[], historyLimit: number): string {
+export function formatTimingHistogram(
+  attempts: readonly number[], historyLimit: number, filter: HistogramFilter = "all",
+): string {
   const { limit, total, counts } = timingHistogram(attempts, historyLimit);
-  const title = `Switch timing N=${total}/${limit}`;
-  if (total === 0) return `${title}\nNo completed A/D switches yet.`;
+  const suffix = filter === "all" ? "" : ` [${filter.toUpperCase()}]`;
+  const title = `Switch timing${suffix} N=${total}/${limit}`;
+  if (total === 0) return `${title}\n${emptyHistogramMessage(filter)}`;
 
   const peak = Math.max(...counts);
   const step = Math.ceil(peak / histogramHeight);

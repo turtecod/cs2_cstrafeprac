@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HISTORY_LIMIT_OPTIONS, isHistoryLimit, PracticeHistory } from "../src/core/practiceHistory";
+import {
+  HISTOGRAM_FILTERS,
+  HISTORY_LIMIT_OPTIONS,
+  HUD_SPEED_WINDOW_TICKS,
+  SPEED_WINDOW_TICKS,
+  isHistogramFilter,
+  isHistoryLimit,
+  PracticeHistory,
+  sliceSpeedTrace,
+} from "../src/core/practiceHistory";
 import { StrafeTracker, TICK_MS } from "../src/core/strafeTracker";
 
 test("the history counts completed A/D switches without a shot", () => {
@@ -25,6 +34,74 @@ test("the history counts completed A/D switches without a shot", () => {
   assert.deepEqual(history.speedTrace()?.counterTicks, [1, 6, 7]);
   assert.equal(tracker.consumeShot(10 * TICK_MS).type, "OVERLAP");
   assert.deepEqual(history.recentAttempts(), [0, 2, -2]);
+});
+
+test("histogram filters count distinct completed switches linked to firing and hitting", () => {
+  const history = new PracticeHistory();
+  history.recordAttempt(-2, 10, 12);
+  history.recordAttempt(0, 20);
+  history.recordAttempt(2, 30);
+  history.recordAttempt(3, 40);
+
+  history.recordAttemptResult(10, 11, true);
+  history.recordAttemptResult(9, 30, true);
+  assert.deepEqual(history.recentAttempts(30, "shots"), []);
+  assert.deepEqual(history.recentAttempts(30, "hits"), []);
+
+  history.recordAttemptResult(20, 20, false);
+  history.recordAttemptResult(40, 41, true);
+  history.recordAttemptResult(10, 12, false);
+  history.recordAttemptResult(10, 13, true);
+  history.recordAttemptResult(10, 13, true);
+  history.recordAttemptResult(10, 14, false);
+
+  assert.deepEqual(history.recentAttempts(), [-2, 0, 2, 3]);
+  assert.deepEqual(history.recentAttempts(30, "shots"), [-2, 0, 3]);
+  assert.deepEqual(history.recentAttempts(30, "hits"), [-2, 3]);
+  assert.deepEqual(history.recentAttempts(2, "shots"), [0, 3]);
+  assert.deepEqual(history.recentAttempts(1, "hits"), [3]);
+  assert.deepEqual(history.recentAttempts(0.5, "hits"), []);
+  assert.deepEqual(HISTOGRAM_FILTERS, ["all", "shots", "hits"]);
+  assert.ok(HISTOGRAM_FILTERS.every(isHistogramFilter));
+  assert.equal(isHistogramFilter("misses"), false);
+});
+
+test("old shots and hits remain available after they leave the recent All attempts", () => {
+  const history = new PracticeHistory();
+  for (let tick = 0; tick < 205; tick++) {
+    history.recordAttempt(tick, tick);
+    history.recordAttemptResult(tick, tick, tick % 2 === 0);
+  }
+  for (let tick = 205; tick < 410; tick++) history.recordAttempt(-1, tick);
+
+  const restored = new PracticeHistory(JSON.parse(JSON.stringify(history.snapshot())));
+  const expectedShots = Array.from({ length: 200 }, (_, index) => index + 5);
+  const expectedHits = Array.from({ length: 103 }, (_, index) => index * 2);
+  for (const state of [history, restored]) {
+    assert.deepEqual(state.recentAttempts(5), [-1, -1, -1, -1, -1]);
+    assert.deepEqual(state.recentAttempts(500, "shots"), expectedShots);
+    assert.deepEqual(state.recentAttempts(500, "hits"), expectedHits);
+    assert.deepEqual(state.recentAttempts(2, "hits"), [202, 204]);
+  }
+
+  restored.recordAttemptResult(409, 410, true);
+  assert.deepEqual(restored.recentAttempts(2, "hits"), [204, -1]);
+  assert.deepEqual(history.recentAttempts(2, "hits"), [202, 204]);
+});
+
+test("legacy numeric attempt snapshots restore All without guessing shots or hits", () => {
+  const history = new PracticeHistory({
+    attempts: [-2, 0, 4],
+    samples: [],
+    counterTicks: [5, 8, 14],
+    shots: [{ tick: 15, speed: 0, hit: true }],
+    threshold: null,
+  });
+
+  history.recordAttemptResult(14, 15, true);
+  assert.deepEqual(history.recentAttempts(30, "all"), [-2, 0, 4]);
+  assert.deepEqual(history.recentAttempts(30, "shots"), []);
+  assert.deepEqual(history.recentAttempts(30, "hits"), []);
 });
 
 test("enlarging the recent window recovers stored attempts up to the retention limit", () => {
@@ -104,4 +181,30 @@ test("reloading preserves rolling samples and ignores an older frozen capture", 
   assert.equal(original.speedTrace(), null);
   assert.deepEqual(original.recentAttempts(), [0]);
   assert.deepEqual(restored.speedTrace()?.shots, [{ tick: 11, speed: 12, hit: true }]);
+});
+
+test("the wide HUD capture keeps 128 ticks and can be clipped to the compact wall graph", () => {
+  const history = new PracticeHistory();
+  for (let tick = 1; tick <= 150; tick++) {
+    history.recordSample(tick, tick);
+    if ([22, 23, 110, 111].includes(tick)) {
+      history.recordAttempt(0, tick);
+      history.recordShot(tick, tick, 73, true);
+    }
+  }
+
+  const wide = history.speedTrace(HUD_SPEED_WINDOW_TICKS);
+  assert.ok(wide);
+  assert.equal(wide.startTick, 23);
+  assert.equal(wide.endTick, 150);
+  assert.equal(wide.samples.length, 128);
+  assert.deepEqual(wide.counterTicks, [23, 110, 111]);
+  assert.deepEqual(wide.shots.map(({ tick }) => tick), [23, 110, 111]);
+
+  const wall = sliceSpeedTrace(wide, SPEED_WINDOW_TICKS);
+  assert.deepEqual(wall, history.speedTrace());
+  assert.equal(wall.samples.length, 40);
+  assert.deepEqual(wall.counterTicks, [111]);
+  assert.deepEqual(wall.shots.map(({ tick }) => tick), [111]);
+  assert.deepEqual(new PracticeHistory(history.snapshot()).speedTrace(HUD_SPEED_WINDOW_TICKS), wide);
 });

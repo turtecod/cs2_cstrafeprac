@@ -1,7 +1,10 @@
 export const DEFAULT_HISTORY_LIMIT = 30;
 export const HISTORY_LIMIT_OPTIONS = [15, 30, 50, 100] as const;
 export const MAX_HISTORY_LIMIT = 200;
+export const HISTOGRAM_FILTERS = ["all", "shots", "hits"] as const;
+export type HistogramFilter = (typeof HISTOGRAM_FILTERS)[number];
 export const SPEED_WINDOW_TICKS = 40;
+export const HUD_SPEED_WINDOW_TICKS = 128;
 export const SPEED_REFRESH_OPTIONS = [1, 2, 4] as const;
 export type SpeedRefreshTicks = (typeof SPEED_REFRESH_OPTIONS)[number];
 export const DEFAULT_SPEED_REFRESH_TICKS: SpeedRefreshTicks = 4;
@@ -10,6 +13,10 @@ export const HISTOGRAM_TAIL_BUCKET = HISTOGRAM_TICK_RADIUS + 1;
 
 export function isHistoryLimit(value: number): value is (typeof HISTORY_LIMIT_OPTIONS)[number] {
   return HISTORY_LIMIT_OPTIONS.some((limit) => limit === value);
+}
+
+export function isHistogramFilter(value: unknown): value is HistogramFilter {
+  return HISTOGRAM_FILTERS.some((filter) => filter === value);
 }
 
 export function isSpeedRefreshTicks(value: number): value is SpeedRefreshTicks {
@@ -38,6 +45,13 @@ interface ShotMarker extends SpeedSample {
   hit: boolean;
 }
 
+interface AttemptRecord {
+  deltaTicks: number;
+  counterPressTick?: number;
+  completedTick?: number;
+  result?: "shot" | "hit";
+}
+
 export interface SpeedTrace {
   startTick: number;
   endTick: number;
@@ -47,8 +61,23 @@ export interface SpeedTrace {
   shots: readonly ShotMarker[];
 }
 
+export function sliceSpeedTrace(trace: SpeedTrace, windowTicks: number): SpeedTrace {
+  const startTick = trace.endTick - windowTicks + 1;
+  if (startTick <= trace.startTick) return trace;
+  return {
+    ...trace,
+    startTick,
+    samples: trace.samples.filter((sample) => sample.tick >= startTick),
+    counterTicks: trace.counterTicks.filter((tick) => tick >= startTick),
+    shots: trace.shots.filter((shot) => shot.tick >= startTick),
+  };
+}
+
 export interface PracticeHistorySnapshot {
   attempts: readonly number[];
+  attemptRecords?: readonly AttemptRecord[];
+  olderShotAttempts?: readonly number[];
+  olderHitAttempts?: readonly number[];
   samples: readonly SpeedSample[];
   counterTicks: readonly number[];
   shots: readonly ShotMarker[];
@@ -56,14 +85,20 @@ export interface PracticeHistorySnapshot {
 }
 
 export class PracticeHistory {
-  private readonly attempts: number[];
+  private readonly attempts: AttemptRecord[];
+  private readonly olderShotAttempts: number[];
+  private readonly olderHitAttempts: number[];
   private readonly samples: SpeedSample[];
   private readonly counterTicks: number[];
   private readonly shots: ShotMarker[];
   private threshold: number | null;
 
   constructor(snapshot?: PracticeHistorySnapshot) {
-    this.attempts = snapshot?.attempts.slice(-MAX_HISTORY_LIMIT) ?? [];
+    this.attempts = snapshot?.attemptRecords?.slice(-MAX_HISTORY_LIMIT).map((attempt) => ({ ...attempt }))
+      ?? snapshot?.attempts.slice(-MAX_HISTORY_LIMIT).map((deltaTicks) => ({ deltaTicks })) ?? [];
+    this.olderShotAttempts = snapshot?.olderShotAttempts?.slice(-MAX_HISTORY_LIMIT) ?? [];
+    this.olderHitAttempts = snapshot?.olderHitAttempts?.slice(-MAX_HISTORY_LIMIT) ?? [];
+    this.trimAttemptArchives();
     this.samples = snapshot?.samples.map((sample) => ({ ...sample })) ?? [];
     this.counterTicks = [...(snapshot?.counterTicks ?? [])];
     this.shots = snapshot?.shots.map((shot) => ({ ...shot })) ?? [];
@@ -83,11 +118,27 @@ export class PracticeHistory {
     this.trimBuffers(tick);
   }
 
-  recordAttempt(deltaTicks: number, counterPressTick: number): void {
-    this.attempts.push(deltaTicks);
-    if (this.attempts.length > MAX_HISTORY_LIMIT) this.attempts.shift();
+  recordAttempt(deltaTicks: number, counterPressTick: number, completedTick = counterPressTick): void {
+    this.attempts.push({ deltaTicks, counterPressTick, completedTick });
+    if (this.attempts.length > MAX_HISTORY_LIMIT) {
+      const oldest = this.attempts.shift();
+      if (oldest?.result) this.olderShotAttempts.push(oldest.deltaTicks);
+      if (oldest?.result === "hit") this.olderHitAttempts.push(oldest.deltaTicks);
+    }
     this.counterTicks.push(counterPressTick);
     this.trimBuffers(this.samples.at(-1)?.tick ?? counterPressTick);
+  }
+
+  recordAttemptResult(counterPressTick: number, fireTick: number, hit: boolean): void {
+    for (let index = this.attempts.length - 1; index >= 0; index--) {
+      const attempt = this.attempts[index];
+      if (attempt?.counterPressTick !== counterPressTick) continue;
+      if (attempt.completedTick === undefined || attempt.completedTick > fireTick) return;
+      if (attempt.result === "hit" || (attempt.result === "shot" && !hit)) return;
+      attempt.result = hit ? "hit" : "shot";
+      this.trimAttemptArchives();
+      return;
+    }
   }
 
   recordShot(tick: number, speed: number, threshold: number, hit: boolean): void {
@@ -97,25 +148,34 @@ export class PracticeHistory {
     this.trimBuffers(newest ?? tick);
   }
 
-  recentAttempts(limit = DEFAULT_HISTORY_LIMIT): number[] {
+  recentAttempts(limit = DEFAULT_HISTORY_LIMIT, filter: HistogramFilter = "all"): number[] {
     if (!(limit > 0)) return [];
     const count = Math.min(MAX_HISTORY_LIMIT, Math.trunc(limit));
-    return this.attempts.slice(Math.max(0, this.attempts.length - count));
+    if (count === 0) return [];
+    if (filter === "all") return this.attempts.slice(-count).map(({ deltaTicks }) => deltaTicks);
+
+    const recent = this.attempts
+      .filter(({ result }) => filter === "shots" ? result !== undefined : result === "hit")
+      .slice(-count)
+      .map(({ deltaTicks }) => deltaTicks);
+    const remaining = count - recent.length;
+    const older = filter === "shots" ? this.olderShotAttempts : this.olderHitAttempts;
+    return remaining > 0 ? [...older.slice(-remaining), ...recent] : recent;
   }
 
-  speedTrace(): SpeedTrace | null {
+  speedTrace(windowTicks = SPEED_WINDOW_TICKS): SpeedTrace | null {
     const newest = this.samples.at(-1);
     if (!newest) return null;
 
     const endTick = newest.tick;
-    const startTick = endTick - SPEED_WINDOW_TICKS + 1;
+    const startTick = endTick - windowTicks + 1;
     return {
       startTick,
       endTick,
       threshold: this.threshold,
-      samples: this.samples.map((sample) => ({ ...sample })),
-      counterTicks: this.counterTicks.filter((tick) => tick <= endTick),
-      shots: this.shots.filter((shot) => shot.tick <= endTick).map((shot) => ({ ...shot })),
+      samples: this.samples.filter((sample) => sample.tick >= startTick).map((sample) => ({ ...sample })),
+      counterTicks: this.counterTicks.filter((tick) => tick >= startTick && tick <= endTick),
+      shots: this.shots.filter((shot) => shot.tick >= startTick && shot.tick <= endTick).map((shot) => ({ ...shot })),
     };
   }
 
@@ -128,7 +188,10 @@ export class PracticeHistory {
 
   snapshot(): PracticeHistorySnapshot {
     return {
-      attempts: [...this.attempts],
+      attempts: this.recentAttempts(MAX_HISTORY_LIMIT),
+      attemptRecords: this.attempts.map((attempt) => ({ ...attempt })),
+      olderShotAttempts: [...this.olderShotAttempts],
+      olderHitAttempts: [...this.olderHitAttempts],
       samples: this.samples.map((sample) => ({ ...sample })),
       counterTicks: [...this.counterTicks],
       shots: this.shots.map((shot) => ({ ...shot })),
@@ -136,8 +199,21 @@ export class PracticeHistory {
     };
   }
 
+  private trimAttemptArchives(): void {
+    if (this.olderShotAttempts.length === 0 && this.olderHitAttempts.length === 0) return;
+    let recentShots = 0;
+    let recentHits = 0;
+    for (const { result } of this.attempts) {
+      if (result !== undefined) recentShots++;
+      if (result === "hit") recentHits++;
+    }
+    // Expiring an All record moves a qualifying value into its archive without increasing its population.
+    this.olderShotAttempts.splice(0, Math.max(0, this.olderShotAttempts.length + recentShots - MAX_HISTORY_LIMIT));
+    this.olderHitAttempts.splice(0, Math.max(0, this.olderHitAttempts.length + recentHits - MAX_HISTORY_LIMIT));
+  }
+
   private trimBuffers(tick: number): void {
-    const earliest = tick - SPEED_WINDOW_TICKS + 1;
+    const earliest = tick - HUD_SPEED_WINDOW_TICKS + 1;
     discardBefore(this.samples, earliest, (sample) => sample.tick);
     keepRecent(this.counterTicks, earliest, (counterTick) => counterTick);
     keepRecent(this.shots, earliest, (shot) => shot.tick);

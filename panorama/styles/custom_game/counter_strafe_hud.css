@@ -262,6 +262,10 @@
     width: 56px;
 }
 
+.HistogramFilterButton {
+    width: 44px;
+}
+
 .SettingButton.is-selected {
     border-color: #84d3e6;
     background-color: #365064;

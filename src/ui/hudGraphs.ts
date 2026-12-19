@@ -1,4 +1,4 @@
-import { SPEED_WINDOW_TICKS, timingHistogram, type SpeedTrace } from "../core/practiceHistory";
+import { HUD_SPEED_WINDOW_TICKS, timingHistogram, type SpeedTrace } from "../core/practiceHistory";
 import { PERFECT_STOP_SPEED } from "../core/shotAnalyzer";
 import { speedPlotCeiling } from "./practiceGeometry";
 
@@ -33,10 +33,10 @@ export function renderSpeedOverlay(view: GraphHudView, trace: SpeedTrace | null)
     }
   }
 
-  for (let column = 0; column < SPEED_WINDOW_TICKS; column++) {
+  for (let column = 0; column < HUD_SPEED_WINDOW_TICKS; column++) {
     const row = rows.get(column);
     const nextRow = rows.get(column + 1);
-    if (column < SPEED_WINDOW_TICKS - 1) {
+    if (column < HUD_SPEED_WINDOW_TICKS - 1) {
       const segment = `SpeedSegment${column}`;
       view.toggle(segment, "is-hidden", row === undefined || nextRow === undefined);
       if (row !== undefined && nextRow !== undefined) {
@@ -83,9 +83,9 @@ export function renderHistogramOverlay(view: GraphHudView, attempts: readonly nu
 }
 
 function traceColumn(trace: SpeedTrace, tick: number): number | undefined {
-  const column = SPEED_WINDOW_TICKS - 1 - (trace.endTick - tick);
+  const column = HUD_SPEED_WINDOW_TICKS - 1 - (trace.endTick - tick);
   if (!Number.isSafeInteger(tick) || !Number.isInteger(column) ||
-    tick < trace.startTick || column < 0 || column >= SPEED_WINDOW_TICKS) return undefined;
+    tick < trace.startTick || column < 0 || column >= HUD_SPEED_WINDOW_TICKS) return undefined;
   return column;
 }
 
