@@ -191,6 +191,11 @@
     flow-children: right;
 }
 
+.SettingsGroup {
+    width: 100%;
+    flow-children: down;
+}
+
 .ModeButton {
     width: fill-parent-flow(1);
     height: 30px;
@@ -258,8 +263,14 @@
     width: 76px;
 }
 
-.GraphTextSizeButton {
+.GraphTextSizeButton,
+.PeekOptionButton {
     width: 56px;
+}
+
+.PeekSettingsTabButton {
+    width: 100%;
+    margin-left: 0;
 }
 
 .HistogramFilterButton {
