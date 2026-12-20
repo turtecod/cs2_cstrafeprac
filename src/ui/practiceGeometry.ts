@@ -3,6 +3,7 @@ import {
   HISTOGRAM_TICK_RADIUS,
   SPEED_WINDOW_TICKS,
   timingHistogram,
+  type HistogramFilter,
   type SpeedTrace,
 } from "../core/practiceHistory";
 import { PERFECT_STOP_SPEED } from "../core/shotAnalyzer";
@@ -151,9 +152,23 @@ export function buildSpeedPlot(trace: SpeedTrace | null, paused = false): Practi
   return { strokes, labels };
 }
 
-export function buildHistogramPlot(attempts: readonly number[], historyLimit: number): PracticePlot {
+export function histogramTitle(filter: HistogramFilter): string {
+  return filter === "all" ? "A/D SWITCH TIMING" : `A/D SWITCH TIMING · ${filter.toUpperCase()}`;
+}
+
+export function emptyHistogramMessage(filter: HistogramFilter): string {
+  switch (filter) {
+    case "shots": return "No completed switches with shots yet.";
+    case "hits": return "No completed switches with target hits yet.";
+    case "all": return "No completed A/D switches yet.";
+  }
+}
+
+export function buildHistogramPlot(
+  attempts: readonly number[], historyLimit: number, filter: HistogramFilter = "all",
+): PracticePlot {
   const { limit, total, counts } = timingHistogram(attempts, historyLimit);
-  const labels = [label(plotCenter, 0.94, `A/D SWITCH TIMING  N=${total}/${limit}`)];
+  const labels = [label(plotCenter, 0.94, `${histogramTitle(filter)}  N=${total}/${limit}`)];
   const strokes: GraphStroke[] = [];
   const peak = Math.max(1, ...counts);
   const step = Math.ceil(peak / 4);
@@ -180,7 +195,7 @@ export function buildHistogramPlot(attempts: readonly number[], historyLimit: nu
     labels.push(label(x, y(count) + 0.026, String(count), palette.text));
   }
 
-  if (total === 0) labels.push(label(plotCenter, 0.55, "No completed A/D switches yet.", palette.subdued));
+  if (total === 0) labels.push(label(plotCenter, 0.55, emptyHistogramMessage(filter), palette.subdued));
   labels.push(
     label(0.30, 0.083, "OVERLAP (-)", palette.overlap),
     label(plotCenter, 0.083, "PERFECT (0)", palette.perfect),

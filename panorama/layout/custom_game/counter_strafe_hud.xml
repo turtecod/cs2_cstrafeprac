@@ -5,6 +5,943 @@
     </styles>
 
     <Panel class="PracticeHud" hittest="false">
+        <Panel id="SpeedGraphOverlay" class="GraphCard SpeedGraphCard is-hidden" hittest="false">
+            <Panel class="GraphHeader" hittest="false">
+                <Label class="Title" text="HORIZONTAL SPEED" hittest="false" />
+                <Label id="SpeedGraphPaused" class="GraphValue SpeedPaused is-hidden" text="PAUSED" hittest="false" />
+            </Panel>
+            <Panel class="SpeedChart" hittest="false">
+                <Label id="SpeedGraphScale" class="GraphAxisLabel" text="{s:speed_graph_scale}" hittest="false" />
+                <Panel class="SpeedPlot" hittest="false">
+                    <Label class="GraphAxisLabel SpeedAxisZero" text="0" hittest="false" />
+                    <Panel class="SpeedGuideLayer" hittest="false">
+                        <Panel class="SpeedGridLine" hittest="false" />
+                        <Panel class="SpeedGridLine SpeedGridMiddle" hittest="false" />
+                        <Panel class="SpeedGridLine SpeedGridBottom" hittest="false" />
+                        <Panel class="SpeedGridMiddleTick" hittest="false" />
+                        <Panel id="SpeedStopLine" class="SpeedStopGuide" hittest="false" />
+                        <Panel id="SpeedLimitLine" class="SpeedLimitGuide is-hidden" hittest="false" />
+                    </Panel>
+                    <Panel class="SpeedSegments" hittest="false">
+                        <Panel id="SpeedSegment0" class="SpeedSegment SpeedColumn0 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment1" class="SpeedSegment SpeedColumn1 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment2" class="SpeedSegment SpeedColumn2 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment3" class="SpeedSegment SpeedColumn3 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment4" class="SpeedSegment SpeedColumn4 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment5" class="SpeedSegment SpeedColumn5 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment6" class="SpeedSegment SpeedColumn6 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment7" class="SpeedSegment SpeedColumn7 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment8" class="SpeedSegment SpeedColumn8 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment9" class="SpeedSegment SpeedColumn9 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment10" class="SpeedSegment SpeedColumn10 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment11" class="SpeedSegment SpeedColumn11 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment12" class="SpeedSegment SpeedColumn12 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment13" class="SpeedSegment SpeedColumn13 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment14" class="SpeedSegment SpeedColumn14 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment15" class="SpeedSegment SpeedColumn15 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment16" class="SpeedSegment SpeedColumn16 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment17" class="SpeedSegment SpeedColumn17 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment18" class="SpeedSegment SpeedColumn18 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment19" class="SpeedSegment SpeedColumn19 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment20" class="SpeedSegment SpeedColumn20 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment21" class="SpeedSegment SpeedColumn21 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment22" class="SpeedSegment SpeedColumn22 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment23" class="SpeedSegment SpeedColumn23 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment24" class="SpeedSegment SpeedColumn24 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment25" class="SpeedSegment SpeedColumn25 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment26" class="SpeedSegment SpeedColumn26 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment27" class="SpeedSegment SpeedColumn27 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment28" class="SpeedSegment SpeedColumn28 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment29" class="SpeedSegment SpeedColumn29 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment30" class="SpeedSegment SpeedColumn30 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment31" class="SpeedSegment SpeedColumn31 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment32" class="SpeedSegment SpeedColumn32 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment33" class="SpeedSegment SpeedColumn33 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment34" class="SpeedSegment SpeedColumn34 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment35" class="SpeedSegment SpeedColumn35 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment36" class="SpeedSegment SpeedColumn36 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment37" class="SpeedSegment SpeedColumn37 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment38" class="SpeedSegment SpeedColumn38 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment39" class="SpeedSegment SpeedColumn39 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment40" class="SpeedSegment SpeedColumn40 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment41" class="SpeedSegment SpeedColumn41 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment42" class="SpeedSegment SpeedColumn42 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment43" class="SpeedSegment SpeedColumn43 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment44" class="SpeedSegment SpeedColumn44 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment45" class="SpeedSegment SpeedColumn45 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment46" class="SpeedSegment SpeedColumn46 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment47" class="SpeedSegment SpeedColumn47 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment48" class="SpeedSegment SpeedColumn48 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment49" class="SpeedSegment SpeedColumn49 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment50" class="SpeedSegment SpeedColumn50 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment51" class="SpeedSegment SpeedColumn51 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment52" class="SpeedSegment SpeedColumn52 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment53" class="SpeedSegment SpeedColumn53 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment54" class="SpeedSegment SpeedColumn54 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment55" class="SpeedSegment SpeedColumn55 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment56" class="SpeedSegment SpeedColumn56 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment57" class="SpeedSegment SpeedColumn57 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment58" class="SpeedSegment SpeedColumn58 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment59" class="SpeedSegment SpeedColumn59 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment60" class="SpeedSegment SpeedColumn60 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment61" class="SpeedSegment SpeedColumn61 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment62" class="SpeedSegment SpeedColumn62 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment63" class="SpeedSegment SpeedColumn63 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment64" class="SpeedSegment SpeedColumn64 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment65" class="SpeedSegment SpeedColumn65 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment66" class="SpeedSegment SpeedColumn66 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment67" class="SpeedSegment SpeedColumn67 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment68" class="SpeedSegment SpeedColumn68 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment69" class="SpeedSegment SpeedColumn69 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment70" class="SpeedSegment SpeedColumn70 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment71" class="SpeedSegment SpeedColumn71 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment72" class="SpeedSegment SpeedColumn72 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment73" class="SpeedSegment SpeedColumn73 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment74" class="SpeedSegment SpeedColumn74 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment75" class="SpeedSegment SpeedColumn75 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment76" class="SpeedSegment SpeedColumn76 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment77" class="SpeedSegment SpeedColumn77 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment78" class="SpeedSegment SpeedColumn78 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment79" class="SpeedSegment SpeedColumn79 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment80" class="SpeedSegment SpeedColumn80 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment81" class="SpeedSegment SpeedColumn81 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment82" class="SpeedSegment SpeedColumn82 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment83" class="SpeedSegment SpeedColumn83 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment84" class="SpeedSegment SpeedColumn84 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment85" class="SpeedSegment SpeedColumn85 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment86" class="SpeedSegment SpeedColumn86 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment87" class="SpeedSegment SpeedColumn87 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment88" class="SpeedSegment SpeedColumn88 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment89" class="SpeedSegment SpeedColumn89 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment90" class="SpeedSegment SpeedColumn90 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment91" class="SpeedSegment SpeedColumn91 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment92" class="SpeedSegment SpeedColumn92 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment93" class="SpeedSegment SpeedColumn93 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment94" class="SpeedSegment SpeedColumn94 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment95" class="SpeedSegment SpeedColumn95 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment96" class="SpeedSegment SpeedColumn96 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment97" class="SpeedSegment SpeedColumn97 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment98" class="SpeedSegment SpeedColumn98 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment99" class="SpeedSegment SpeedColumn99 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment100" class="SpeedSegment SpeedColumn100 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment101" class="SpeedSegment SpeedColumn101 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment102" class="SpeedSegment SpeedColumn102 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment103" class="SpeedSegment SpeedColumn103 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment104" class="SpeedSegment SpeedColumn104 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment105" class="SpeedSegment SpeedColumn105 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment106" class="SpeedSegment SpeedColumn106 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment107" class="SpeedSegment SpeedColumn107 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment108" class="SpeedSegment SpeedColumn108 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment109" class="SpeedSegment SpeedColumn109 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment110" class="SpeedSegment SpeedColumn110 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment111" class="SpeedSegment SpeedColumn111 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment112" class="SpeedSegment SpeedColumn112 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment113" class="SpeedSegment SpeedColumn113 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment114" class="SpeedSegment SpeedColumn114 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment115" class="SpeedSegment SpeedColumn115 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment116" class="SpeedSegment SpeedColumn116 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment117" class="SpeedSegment SpeedColumn117 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment118" class="SpeedSegment SpeedColumn118 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment119" class="SpeedSegment SpeedColumn119 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment120" class="SpeedSegment SpeedColumn120 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment121" class="SpeedSegment SpeedColumn121 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment122" class="SpeedSegment SpeedColumn122 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment123" class="SpeedSegment SpeedColumn123 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment124" class="SpeedSegment SpeedColumn124 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment125" class="SpeedSegment SpeedColumn125 is-hidden" hittest="false" />
+                        <Panel id="SpeedSegment126" class="SpeedSegment SpeedColumn126 is-hidden" hittest="false" />
+                    </Panel>
+                    <Panel class="SpeedPoints" hittest="false">
+                        <Panel id="SpeedPoint0" class="SpeedPoint SpeedColumn0 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint1" class="SpeedPoint SpeedColumn1 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint2" class="SpeedPoint SpeedColumn2 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint3" class="SpeedPoint SpeedColumn3 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint4" class="SpeedPoint SpeedColumn4 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint5" class="SpeedPoint SpeedColumn5 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint6" class="SpeedPoint SpeedColumn6 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint7" class="SpeedPoint SpeedColumn7 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint8" class="SpeedPoint SpeedColumn8 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint9" class="SpeedPoint SpeedColumn9 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint10" class="SpeedPoint SpeedColumn10 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint11" class="SpeedPoint SpeedColumn11 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint12" class="SpeedPoint SpeedColumn12 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint13" class="SpeedPoint SpeedColumn13 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint14" class="SpeedPoint SpeedColumn14 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint15" class="SpeedPoint SpeedColumn15 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint16" class="SpeedPoint SpeedColumn16 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint17" class="SpeedPoint SpeedColumn17 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint18" class="SpeedPoint SpeedColumn18 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint19" class="SpeedPoint SpeedColumn19 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint20" class="SpeedPoint SpeedColumn20 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint21" class="SpeedPoint SpeedColumn21 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint22" class="SpeedPoint SpeedColumn22 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint23" class="SpeedPoint SpeedColumn23 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint24" class="SpeedPoint SpeedColumn24 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint25" class="SpeedPoint SpeedColumn25 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint26" class="SpeedPoint SpeedColumn26 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint27" class="SpeedPoint SpeedColumn27 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint28" class="SpeedPoint SpeedColumn28 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint29" class="SpeedPoint SpeedColumn29 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint30" class="SpeedPoint SpeedColumn30 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint31" class="SpeedPoint SpeedColumn31 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint32" class="SpeedPoint SpeedColumn32 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint33" class="SpeedPoint SpeedColumn33 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint34" class="SpeedPoint SpeedColumn34 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint35" class="SpeedPoint SpeedColumn35 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint36" class="SpeedPoint SpeedColumn36 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint37" class="SpeedPoint SpeedColumn37 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint38" class="SpeedPoint SpeedColumn38 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint39" class="SpeedPoint SpeedColumn39 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint40" class="SpeedPoint SpeedColumn40 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint41" class="SpeedPoint SpeedColumn41 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint42" class="SpeedPoint SpeedColumn42 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint43" class="SpeedPoint SpeedColumn43 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint44" class="SpeedPoint SpeedColumn44 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint45" class="SpeedPoint SpeedColumn45 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint46" class="SpeedPoint SpeedColumn46 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint47" class="SpeedPoint SpeedColumn47 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint48" class="SpeedPoint SpeedColumn48 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint49" class="SpeedPoint SpeedColumn49 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint50" class="SpeedPoint SpeedColumn50 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint51" class="SpeedPoint SpeedColumn51 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint52" class="SpeedPoint SpeedColumn52 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint53" class="SpeedPoint SpeedColumn53 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint54" class="SpeedPoint SpeedColumn54 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint55" class="SpeedPoint SpeedColumn55 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint56" class="SpeedPoint SpeedColumn56 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint57" class="SpeedPoint SpeedColumn57 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint58" class="SpeedPoint SpeedColumn58 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint59" class="SpeedPoint SpeedColumn59 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint60" class="SpeedPoint SpeedColumn60 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint61" class="SpeedPoint SpeedColumn61 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint62" class="SpeedPoint SpeedColumn62 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint63" class="SpeedPoint SpeedColumn63 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint64" class="SpeedPoint SpeedColumn64 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint65" class="SpeedPoint SpeedColumn65 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint66" class="SpeedPoint SpeedColumn66 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint67" class="SpeedPoint SpeedColumn67 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint68" class="SpeedPoint SpeedColumn68 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint69" class="SpeedPoint SpeedColumn69 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint70" class="SpeedPoint SpeedColumn70 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint71" class="SpeedPoint SpeedColumn71 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint72" class="SpeedPoint SpeedColumn72 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint73" class="SpeedPoint SpeedColumn73 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint74" class="SpeedPoint SpeedColumn74 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint75" class="SpeedPoint SpeedColumn75 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint76" class="SpeedPoint SpeedColumn76 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint77" class="SpeedPoint SpeedColumn77 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint78" class="SpeedPoint SpeedColumn78 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint79" class="SpeedPoint SpeedColumn79 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint80" class="SpeedPoint SpeedColumn80 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint81" class="SpeedPoint SpeedColumn81 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint82" class="SpeedPoint SpeedColumn82 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint83" class="SpeedPoint SpeedColumn83 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint84" class="SpeedPoint SpeedColumn84 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint85" class="SpeedPoint SpeedColumn85 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint86" class="SpeedPoint SpeedColumn86 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint87" class="SpeedPoint SpeedColumn87 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint88" class="SpeedPoint SpeedColumn88 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint89" class="SpeedPoint SpeedColumn89 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint90" class="SpeedPoint SpeedColumn90 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint91" class="SpeedPoint SpeedColumn91 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint92" class="SpeedPoint SpeedColumn92 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint93" class="SpeedPoint SpeedColumn93 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint94" class="SpeedPoint SpeedColumn94 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint95" class="SpeedPoint SpeedColumn95 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint96" class="SpeedPoint SpeedColumn96 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint97" class="SpeedPoint SpeedColumn97 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint98" class="SpeedPoint SpeedColumn98 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint99" class="SpeedPoint SpeedColumn99 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint100" class="SpeedPoint SpeedColumn100 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint101" class="SpeedPoint SpeedColumn101 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint102" class="SpeedPoint SpeedColumn102 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint103" class="SpeedPoint SpeedColumn103 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint104" class="SpeedPoint SpeedColumn104 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint105" class="SpeedPoint SpeedColumn105 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint106" class="SpeedPoint SpeedColumn106 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint107" class="SpeedPoint SpeedColumn107 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint108" class="SpeedPoint SpeedColumn108 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint109" class="SpeedPoint SpeedColumn109 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint110" class="SpeedPoint SpeedColumn110 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint111" class="SpeedPoint SpeedColumn111 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint112" class="SpeedPoint SpeedColumn112 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint113" class="SpeedPoint SpeedColumn113 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint114" class="SpeedPoint SpeedColumn114 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint115" class="SpeedPoint SpeedColumn115 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint116" class="SpeedPoint SpeedColumn116 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint117" class="SpeedPoint SpeedColumn117 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint118" class="SpeedPoint SpeedColumn118 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint119" class="SpeedPoint SpeedColumn119 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint120" class="SpeedPoint SpeedColumn120 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint121" class="SpeedPoint SpeedColumn121 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint122" class="SpeedPoint SpeedColumn122 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint123" class="SpeedPoint SpeedColumn123 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint124" class="SpeedPoint SpeedColumn124 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint125" class="SpeedPoint SpeedColumn125 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint126" class="SpeedPoint SpeedColumn126 is-hidden" hittest="false" />
+                        <Panel id="SpeedPoint127" class="SpeedPoint SpeedColumn127 is-hidden" hittest="false" />
+                    </Panel>
+                    <Panel class="SpeedShots" hittest="false">
+                        <Panel id="SpeedShot0" class="SpeedShot SpeedColumn0 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot1" class="SpeedShot SpeedColumn1 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot2" class="SpeedShot SpeedColumn2 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot3" class="SpeedShot SpeedColumn3 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot4" class="SpeedShot SpeedColumn4 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot5" class="SpeedShot SpeedColumn5 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot6" class="SpeedShot SpeedColumn6 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot7" class="SpeedShot SpeedColumn7 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot8" class="SpeedShot SpeedColumn8 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot9" class="SpeedShot SpeedColumn9 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot10" class="SpeedShot SpeedColumn10 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot11" class="SpeedShot SpeedColumn11 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot12" class="SpeedShot SpeedColumn12 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot13" class="SpeedShot SpeedColumn13 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot14" class="SpeedShot SpeedColumn14 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot15" class="SpeedShot SpeedColumn15 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot16" class="SpeedShot SpeedColumn16 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot17" class="SpeedShot SpeedColumn17 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot18" class="SpeedShot SpeedColumn18 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot19" class="SpeedShot SpeedColumn19 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot20" class="SpeedShot SpeedColumn20 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot21" class="SpeedShot SpeedColumn21 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot22" class="SpeedShot SpeedColumn22 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot23" class="SpeedShot SpeedColumn23 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot24" class="SpeedShot SpeedColumn24 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot25" class="SpeedShot SpeedColumn25 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot26" class="SpeedShot SpeedColumn26 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot27" class="SpeedShot SpeedColumn27 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot28" class="SpeedShot SpeedColumn28 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot29" class="SpeedShot SpeedColumn29 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot30" class="SpeedShot SpeedColumn30 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot31" class="SpeedShot SpeedColumn31 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot32" class="SpeedShot SpeedColumn32 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot33" class="SpeedShot SpeedColumn33 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot34" class="SpeedShot SpeedColumn34 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot35" class="SpeedShot SpeedColumn35 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot36" class="SpeedShot SpeedColumn36 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot37" class="SpeedShot SpeedColumn37 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot38" class="SpeedShot SpeedColumn38 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot39" class="SpeedShot SpeedColumn39 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot40" class="SpeedShot SpeedColumn40 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot41" class="SpeedShot SpeedColumn41 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot42" class="SpeedShot SpeedColumn42 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot43" class="SpeedShot SpeedColumn43 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot44" class="SpeedShot SpeedColumn44 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot45" class="SpeedShot SpeedColumn45 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot46" class="SpeedShot SpeedColumn46 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot47" class="SpeedShot SpeedColumn47 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot48" class="SpeedShot SpeedColumn48 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot49" class="SpeedShot SpeedColumn49 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot50" class="SpeedShot SpeedColumn50 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot51" class="SpeedShot SpeedColumn51 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot52" class="SpeedShot SpeedColumn52 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot53" class="SpeedShot SpeedColumn53 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot54" class="SpeedShot SpeedColumn54 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot55" class="SpeedShot SpeedColumn55 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot56" class="SpeedShot SpeedColumn56 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot57" class="SpeedShot SpeedColumn57 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot58" class="SpeedShot SpeedColumn58 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot59" class="SpeedShot SpeedColumn59 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot60" class="SpeedShot SpeedColumn60 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot61" class="SpeedShot SpeedColumn61 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot62" class="SpeedShot SpeedColumn62 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot63" class="SpeedShot SpeedColumn63 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot64" class="SpeedShot SpeedColumn64 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot65" class="SpeedShot SpeedColumn65 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot66" class="SpeedShot SpeedColumn66 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot67" class="SpeedShot SpeedColumn67 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot68" class="SpeedShot SpeedColumn68 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot69" class="SpeedShot SpeedColumn69 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot70" class="SpeedShot SpeedColumn70 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot71" class="SpeedShot SpeedColumn71 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot72" class="SpeedShot SpeedColumn72 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot73" class="SpeedShot SpeedColumn73 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot74" class="SpeedShot SpeedColumn74 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot75" class="SpeedShot SpeedColumn75 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot76" class="SpeedShot SpeedColumn76 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot77" class="SpeedShot SpeedColumn77 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot78" class="SpeedShot SpeedColumn78 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot79" class="SpeedShot SpeedColumn79 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot80" class="SpeedShot SpeedColumn80 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot81" class="SpeedShot SpeedColumn81 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot82" class="SpeedShot SpeedColumn82 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot83" class="SpeedShot SpeedColumn83 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot84" class="SpeedShot SpeedColumn84 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot85" class="SpeedShot SpeedColumn85 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot86" class="SpeedShot SpeedColumn86 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot87" class="SpeedShot SpeedColumn87 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot88" class="SpeedShot SpeedColumn88 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot89" class="SpeedShot SpeedColumn89 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot90" class="SpeedShot SpeedColumn90 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot91" class="SpeedShot SpeedColumn91 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot92" class="SpeedShot SpeedColumn92 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot93" class="SpeedShot SpeedColumn93 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot94" class="SpeedShot SpeedColumn94 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot95" class="SpeedShot SpeedColumn95 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot96" class="SpeedShot SpeedColumn96 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot97" class="SpeedShot SpeedColumn97 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot98" class="SpeedShot SpeedColumn98 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot99" class="SpeedShot SpeedColumn99 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot100" class="SpeedShot SpeedColumn100 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot101" class="SpeedShot SpeedColumn101 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot102" class="SpeedShot SpeedColumn102 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot103" class="SpeedShot SpeedColumn103 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot104" class="SpeedShot SpeedColumn104 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot105" class="SpeedShot SpeedColumn105 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot106" class="SpeedShot SpeedColumn106 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot107" class="SpeedShot SpeedColumn107 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot108" class="SpeedShot SpeedColumn108 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot109" class="SpeedShot SpeedColumn109 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot110" class="SpeedShot SpeedColumn110 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot111" class="SpeedShot SpeedColumn111 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot112" class="SpeedShot SpeedColumn112 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot113" class="SpeedShot SpeedColumn113 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot114" class="SpeedShot SpeedColumn114 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot115" class="SpeedShot SpeedColumn115 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot116" class="SpeedShot SpeedColumn116 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot117" class="SpeedShot SpeedColumn117 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot118" class="SpeedShot SpeedColumn118 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot119" class="SpeedShot SpeedColumn119 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot120" class="SpeedShot SpeedColumn120 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot121" class="SpeedShot SpeedColumn121 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot122" class="SpeedShot SpeedColumn122 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot123" class="SpeedShot SpeedColumn123 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot124" class="SpeedShot SpeedColumn124 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot125" class="SpeedShot SpeedColumn125 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot126" class="SpeedShot SpeedColumn126 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                        <Panel id="SpeedShot127" class="SpeedShot SpeedColumn127 is-hidden" hittest="false">
+                            <Label class="HitGlyph" text="O" hittest="false" />
+                            <Label class="MissGlyph" text="X" hittest="false" />
+                        </Panel>
+                    </Panel>
+                    <Panel class="SpeedCounters" hittest="false">
+                        <Panel id="SpeedCounter0" class="SpeedCounter SpeedColumn0 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter1" class="SpeedCounter SpeedColumn1 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter2" class="SpeedCounter SpeedColumn2 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter3" class="SpeedCounter SpeedColumn3 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter4" class="SpeedCounter SpeedColumn4 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter5" class="SpeedCounter SpeedColumn5 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter6" class="SpeedCounter SpeedColumn6 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter7" class="SpeedCounter SpeedColumn7 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter8" class="SpeedCounter SpeedColumn8 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter9" class="SpeedCounter SpeedColumn9 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter10" class="SpeedCounter SpeedColumn10 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter11" class="SpeedCounter SpeedColumn11 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter12" class="SpeedCounter SpeedColumn12 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter13" class="SpeedCounter SpeedColumn13 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter14" class="SpeedCounter SpeedColumn14 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter15" class="SpeedCounter SpeedColumn15 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter16" class="SpeedCounter SpeedColumn16 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter17" class="SpeedCounter SpeedColumn17 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter18" class="SpeedCounter SpeedColumn18 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter19" class="SpeedCounter SpeedColumn19 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter20" class="SpeedCounter SpeedColumn20 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter21" class="SpeedCounter SpeedColumn21 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter22" class="SpeedCounter SpeedColumn22 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter23" class="SpeedCounter SpeedColumn23 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter24" class="SpeedCounter SpeedColumn24 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter25" class="SpeedCounter SpeedColumn25 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter26" class="SpeedCounter SpeedColumn26 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter27" class="SpeedCounter SpeedColumn27 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter28" class="SpeedCounter SpeedColumn28 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter29" class="SpeedCounter SpeedColumn29 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter30" class="SpeedCounter SpeedColumn30 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter31" class="SpeedCounter SpeedColumn31 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter32" class="SpeedCounter SpeedColumn32 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter33" class="SpeedCounter SpeedColumn33 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter34" class="SpeedCounter SpeedColumn34 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter35" class="SpeedCounter SpeedColumn35 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter36" class="SpeedCounter SpeedColumn36 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter37" class="SpeedCounter SpeedColumn37 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter38" class="SpeedCounter SpeedColumn38 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter39" class="SpeedCounter SpeedColumn39 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter40" class="SpeedCounter SpeedColumn40 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter41" class="SpeedCounter SpeedColumn41 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter42" class="SpeedCounter SpeedColumn42 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter43" class="SpeedCounter SpeedColumn43 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter44" class="SpeedCounter SpeedColumn44 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter45" class="SpeedCounter SpeedColumn45 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter46" class="SpeedCounter SpeedColumn46 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter47" class="SpeedCounter SpeedColumn47 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter48" class="SpeedCounter SpeedColumn48 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter49" class="SpeedCounter SpeedColumn49 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter50" class="SpeedCounter SpeedColumn50 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter51" class="SpeedCounter SpeedColumn51 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter52" class="SpeedCounter SpeedColumn52 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter53" class="SpeedCounter SpeedColumn53 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter54" class="SpeedCounter SpeedColumn54 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter55" class="SpeedCounter SpeedColumn55 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter56" class="SpeedCounter SpeedColumn56 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter57" class="SpeedCounter SpeedColumn57 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter58" class="SpeedCounter SpeedColumn58 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter59" class="SpeedCounter SpeedColumn59 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter60" class="SpeedCounter SpeedColumn60 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter61" class="SpeedCounter SpeedColumn61 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter62" class="SpeedCounter SpeedColumn62 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter63" class="SpeedCounter SpeedColumn63 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter64" class="SpeedCounter SpeedColumn64 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter65" class="SpeedCounter SpeedColumn65 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter66" class="SpeedCounter SpeedColumn66 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter67" class="SpeedCounter SpeedColumn67 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter68" class="SpeedCounter SpeedColumn68 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter69" class="SpeedCounter SpeedColumn69 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter70" class="SpeedCounter SpeedColumn70 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter71" class="SpeedCounter SpeedColumn71 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter72" class="SpeedCounter SpeedColumn72 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter73" class="SpeedCounter SpeedColumn73 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter74" class="SpeedCounter SpeedColumn74 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter75" class="SpeedCounter SpeedColumn75 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter76" class="SpeedCounter SpeedColumn76 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter77" class="SpeedCounter SpeedColumn77 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter78" class="SpeedCounter SpeedColumn78 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter79" class="SpeedCounter SpeedColumn79 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter80" class="SpeedCounter SpeedColumn80 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter81" class="SpeedCounter SpeedColumn81 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter82" class="SpeedCounter SpeedColumn82 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter83" class="SpeedCounter SpeedColumn83 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter84" class="SpeedCounter SpeedColumn84 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter85" class="SpeedCounter SpeedColumn85 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter86" class="SpeedCounter SpeedColumn86 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter87" class="SpeedCounter SpeedColumn87 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter88" class="SpeedCounter SpeedColumn88 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter89" class="SpeedCounter SpeedColumn89 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter90" class="SpeedCounter SpeedColumn90 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter91" class="SpeedCounter SpeedColumn91 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter92" class="SpeedCounter SpeedColumn92 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter93" class="SpeedCounter SpeedColumn93 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter94" class="SpeedCounter SpeedColumn94 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter95" class="SpeedCounter SpeedColumn95 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter96" class="SpeedCounter SpeedColumn96 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter97" class="SpeedCounter SpeedColumn97 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter98" class="SpeedCounter SpeedColumn98 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter99" class="SpeedCounter SpeedColumn99 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter100" class="SpeedCounter SpeedColumn100 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter101" class="SpeedCounter SpeedColumn101 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter102" class="SpeedCounter SpeedColumn102 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter103" class="SpeedCounter SpeedColumn103 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter104" class="SpeedCounter SpeedColumn104 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter105" class="SpeedCounter SpeedColumn105 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter106" class="SpeedCounter SpeedColumn106 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter107" class="SpeedCounter SpeedColumn107 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter108" class="SpeedCounter SpeedColumn108 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter109" class="SpeedCounter SpeedColumn109 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter110" class="SpeedCounter SpeedColumn110 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter111" class="SpeedCounter SpeedColumn111 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter112" class="SpeedCounter SpeedColumn112 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter113" class="SpeedCounter SpeedColumn113 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter114" class="SpeedCounter SpeedColumn114 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter115" class="SpeedCounter SpeedColumn115 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter116" class="SpeedCounter SpeedColumn116 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter117" class="SpeedCounter SpeedColumn117 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter118" class="SpeedCounter SpeedColumn118 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter119" class="SpeedCounter SpeedColumn119 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter120" class="SpeedCounter SpeedColumn120 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter121" class="SpeedCounter SpeedColumn121 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter122" class="SpeedCounter SpeedColumn122 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter123" class="SpeedCounter SpeedColumn123 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter124" class="SpeedCounter SpeedColumn124 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter125" class="SpeedCounter SpeedColumn125 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter126" class="SpeedCounter SpeedColumn126 is-hidden" hittest="false" />
+                        <Panel id="SpeedCounter127" class="SpeedCounter SpeedColumn127 is-hidden" hittest="false" />
+                    </Panel>
+                </Panel>
+                <Panel class="SpeedTimeAxis" hittest="false">
+                    <Label class="GraphAxisLabel SpeedFirstTick" text="127" hittest="false" />
+                    <Label class="GraphAxisLabel SpeedMiddleTick" text="64" hittest="false" />
+                    <Label class="GraphAxisLabel SpeedFinalTick" text="0" hittest="false" />
+                </Panel>
+                <Label class="GraphNote" text="Ticks ago" hittest="false" />
+            </Panel>
+            <Panel class="GraphLegend" hittest="false">
+                <Label class="LegendHit" text="O Hit" hittest="false" />
+                <Label class="LegendMiss" text="X Miss" hittest="false" />
+                <Label class="LegendCounter" text="| Counter" hittest="false" />
+                <Label class="LegendStop" text="15 u/s Stop" hittest="false" />
+                <Label class="LegendLimit" text="Accuracy" hittest="false" />
+            </Panel>
+        </Panel>
+
         <Panel class="PracticeCard" hittest="false">
             <Panel class="TitleRow" hittest="false">
                 <Label class="Title" text="COUNTER-STRAFE" hittest="false" />
@@ -108,9 +1045,20 @@
                 </Panel>
                 <Panel class="SettingRow" hittest="false">
                     <Label class="SettingLabel" text="Timing histogram" hittest="false" />
-                    <Button id="ToggleHistogram" class="SettingButton SettingToggle">
-                        <Label id="HistogramSetting" text="{s:histogram_setting}" hittest="false" />
-                    </Button>
+                    <Panel class="SettingOptions" hittest="false">
+                        <Button id="ToggleHistogram" class="SettingButton SettingToggle">
+                            <Label id="HistogramSetting" text="{s:histogram_setting}" hittest="false" />
+                        </Button>
+                        <Button id="HistogramFilter_all" class="SettingButton HistogramFilterButton">
+                            <Label text="All" hittest="false" />
+                        </Button>
+                        <Button id="HistogramFilter_shots" class="SettingButton HistogramFilterButton">
+                            <Label text="Shots" hittest="false" />
+                        </Button>
+                        <Button id="HistogramFilter_hits" class="SettingButton HistogramFilterButton">
+                            <Label text="Hits" hittest="false" />
+                        </Button>
+                    </Panel>
                 </Panel>
                 <Panel class="SettingRow" hittest="false">
                     <Label class="SettingLabel" text="Graph text size" hittest="false" />
@@ -149,330 +1097,9 @@
         </Panel>
 
         <Panel class="GraphOverlays" hittest="false">
-            <Panel id="SpeedGraphOverlay" class="GraphCard is-hidden" hittest="false">
-                <Panel class="GraphHeader" hittest="false">
-                    <Label class="Title" text="HORIZONTAL SPEED" hittest="false" />
-                    <Label id="SpeedGraphPaused" class="GraphValue SpeedPaused is-hidden" text="PAUSED" hittest="false" />
-                </Panel>
-                <Panel class="SpeedChart" hittest="false">
-                    <Label id="SpeedGraphScale" class="GraphAxisLabel" text="{s:speed_graph_scale}" hittest="false" />
-                    <Panel class="SpeedPlot" hittest="false">
-                        <Label class="GraphAxisLabel SpeedAxisZero" text="0" hittest="false" />
-                        <Panel class="SpeedGuideLayer" hittest="false">
-                            <Panel class="SpeedGridLine" hittest="false" />
-                            <Panel class="SpeedGridLine SpeedGridMiddle" hittest="false" />
-                            <Panel class="SpeedGridLine SpeedGridBottom" hittest="false" />
-                            <Panel class="SpeedGridMiddleTick" hittest="false" />
-                            <Panel id="SpeedStopLine" class="SpeedStopGuide" hittest="false" />
-                            <Panel id="SpeedLimitLine" class="SpeedLimitGuide is-hidden" hittest="false" />
-                        </Panel>
-                        <Panel class="SpeedSegments" hittest="false">
-                            <Panel id="SpeedSegment0" class="SpeedSegment SpeedColumn0 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment1" class="SpeedSegment SpeedColumn1 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment2" class="SpeedSegment SpeedColumn2 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment3" class="SpeedSegment SpeedColumn3 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment4" class="SpeedSegment SpeedColumn4 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment5" class="SpeedSegment SpeedColumn5 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment6" class="SpeedSegment SpeedColumn6 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment7" class="SpeedSegment SpeedColumn7 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment8" class="SpeedSegment SpeedColumn8 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment9" class="SpeedSegment SpeedColumn9 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment10" class="SpeedSegment SpeedColumn10 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment11" class="SpeedSegment SpeedColumn11 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment12" class="SpeedSegment SpeedColumn12 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment13" class="SpeedSegment SpeedColumn13 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment14" class="SpeedSegment SpeedColumn14 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment15" class="SpeedSegment SpeedColumn15 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment16" class="SpeedSegment SpeedColumn16 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment17" class="SpeedSegment SpeedColumn17 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment18" class="SpeedSegment SpeedColumn18 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment19" class="SpeedSegment SpeedColumn19 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment20" class="SpeedSegment SpeedColumn20 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment21" class="SpeedSegment SpeedColumn21 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment22" class="SpeedSegment SpeedColumn22 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment23" class="SpeedSegment SpeedColumn23 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment24" class="SpeedSegment SpeedColumn24 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment25" class="SpeedSegment SpeedColumn25 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment26" class="SpeedSegment SpeedColumn26 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment27" class="SpeedSegment SpeedColumn27 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment28" class="SpeedSegment SpeedColumn28 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment29" class="SpeedSegment SpeedColumn29 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment30" class="SpeedSegment SpeedColumn30 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment31" class="SpeedSegment SpeedColumn31 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment32" class="SpeedSegment SpeedColumn32 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment33" class="SpeedSegment SpeedColumn33 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment34" class="SpeedSegment SpeedColumn34 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment35" class="SpeedSegment SpeedColumn35 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment36" class="SpeedSegment SpeedColumn36 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment37" class="SpeedSegment SpeedColumn37 is-hidden" hittest="false" />
-                            <Panel id="SpeedSegment38" class="SpeedSegment SpeedColumn38 is-hidden" hittest="false" />
-                        </Panel>
-                        <Panel class="SpeedPoints" hittest="false">
-                            <Panel id="SpeedPoint0" class="SpeedPoint SpeedColumn0 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint1" class="SpeedPoint SpeedColumn1 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint2" class="SpeedPoint SpeedColumn2 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint3" class="SpeedPoint SpeedColumn3 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint4" class="SpeedPoint SpeedColumn4 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint5" class="SpeedPoint SpeedColumn5 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint6" class="SpeedPoint SpeedColumn6 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint7" class="SpeedPoint SpeedColumn7 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint8" class="SpeedPoint SpeedColumn8 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint9" class="SpeedPoint SpeedColumn9 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint10" class="SpeedPoint SpeedColumn10 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint11" class="SpeedPoint SpeedColumn11 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint12" class="SpeedPoint SpeedColumn12 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint13" class="SpeedPoint SpeedColumn13 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint14" class="SpeedPoint SpeedColumn14 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint15" class="SpeedPoint SpeedColumn15 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint16" class="SpeedPoint SpeedColumn16 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint17" class="SpeedPoint SpeedColumn17 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint18" class="SpeedPoint SpeedColumn18 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint19" class="SpeedPoint SpeedColumn19 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint20" class="SpeedPoint SpeedColumn20 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint21" class="SpeedPoint SpeedColumn21 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint22" class="SpeedPoint SpeedColumn22 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint23" class="SpeedPoint SpeedColumn23 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint24" class="SpeedPoint SpeedColumn24 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint25" class="SpeedPoint SpeedColumn25 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint26" class="SpeedPoint SpeedColumn26 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint27" class="SpeedPoint SpeedColumn27 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint28" class="SpeedPoint SpeedColumn28 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint29" class="SpeedPoint SpeedColumn29 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint30" class="SpeedPoint SpeedColumn30 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint31" class="SpeedPoint SpeedColumn31 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint32" class="SpeedPoint SpeedColumn32 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint33" class="SpeedPoint SpeedColumn33 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint34" class="SpeedPoint SpeedColumn34 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint35" class="SpeedPoint SpeedColumn35 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint36" class="SpeedPoint SpeedColumn36 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint37" class="SpeedPoint SpeedColumn37 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint38" class="SpeedPoint SpeedColumn38 is-hidden" hittest="false" />
-                            <Panel id="SpeedPoint39" class="SpeedPoint SpeedColumn39 is-hidden" hittest="false" />
-                        </Panel>
-                        <Panel class="SpeedShots" hittest="false">
-                            <Panel id="SpeedShot0" class="SpeedShot SpeedColumn0 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot1" class="SpeedShot SpeedColumn1 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot2" class="SpeedShot SpeedColumn2 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot3" class="SpeedShot SpeedColumn3 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot4" class="SpeedShot SpeedColumn4 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot5" class="SpeedShot SpeedColumn5 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot6" class="SpeedShot SpeedColumn6 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot7" class="SpeedShot SpeedColumn7 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot8" class="SpeedShot SpeedColumn8 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot9" class="SpeedShot SpeedColumn9 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot10" class="SpeedShot SpeedColumn10 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot11" class="SpeedShot SpeedColumn11 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot12" class="SpeedShot SpeedColumn12 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot13" class="SpeedShot SpeedColumn13 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot14" class="SpeedShot SpeedColumn14 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot15" class="SpeedShot SpeedColumn15 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot16" class="SpeedShot SpeedColumn16 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot17" class="SpeedShot SpeedColumn17 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot18" class="SpeedShot SpeedColumn18 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot19" class="SpeedShot SpeedColumn19 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot20" class="SpeedShot SpeedColumn20 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot21" class="SpeedShot SpeedColumn21 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot22" class="SpeedShot SpeedColumn22 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot23" class="SpeedShot SpeedColumn23 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot24" class="SpeedShot SpeedColumn24 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot25" class="SpeedShot SpeedColumn25 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot26" class="SpeedShot SpeedColumn26 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot27" class="SpeedShot SpeedColumn27 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot28" class="SpeedShot SpeedColumn28 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot29" class="SpeedShot SpeedColumn29 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot30" class="SpeedShot SpeedColumn30 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot31" class="SpeedShot SpeedColumn31 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot32" class="SpeedShot SpeedColumn32 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot33" class="SpeedShot SpeedColumn33 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot34" class="SpeedShot SpeedColumn34 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot35" class="SpeedShot SpeedColumn35 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot36" class="SpeedShot SpeedColumn36 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot37" class="SpeedShot SpeedColumn37 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot38" class="SpeedShot SpeedColumn38 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                            <Panel id="SpeedShot39" class="SpeedShot SpeedColumn39 is-hidden" hittest="false">
-                                <Label class="HitGlyph" text="O" hittest="false" />
-                                <Label class="MissGlyph" text="X" hittest="false" />
-                            </Panel>
-                        </Panel>
-                        <Panel class="SpeedCounters" hittest="false">
-                            <Panel id="SpeedCounter0" class="SpeedCounter SpeedColumn0 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter1" class="SpeedCounter SpeedColumn1 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter2" class="SpeedCounter SpeedColumn2 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter3" class="SpeedCounter SpeedColumn3 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter4" class="SpeedCounter SpeedColumn4 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter5" class="SpeedCounter SpeedColumn5 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter6" class="SpeedCounter SpeedColumn6 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter7" class="SpeedCounter SpeedColumn7 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter8" class="SpeedCounter SpeedColumn8 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter9" class="SpeedCounter SpeedColumn9 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter10" class="SpeedCounter SpeedColumn10 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter11" class="SpeedCounter SpeedColumn11 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter12" class="SpeedCounter SpeedColumn12 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter13" class="SpeedCounter SpeedColumn13 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter14" class="SpeedCounter SpeedColumn14 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter15" class="SpeedCounter SpeedColumn15 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter16" class="SpeedCounter SpeedColumn16 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter17" class="SpeedCounter SpeedColumn17 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter18" class="SpeedCounter SpeedColumn18 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter19" class="SpeedCounter SpeedColumn19 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter20" class="SpeedCounter SpeedColumn20 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter21" class="SpeedCounter SpeedColumn21 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter22" class="SpeedCounter SpeedColumn22 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter23" class="SpeedCounter SpeedColumn23 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter24" class="SpeedCounter SpeedColumn24 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter25" class="SpeedCounter SpeedColumn25 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter26" class="SpeedCounter SpeedColumn26 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter27" class="SpeedCounter SpeedColumn27 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter28" class="SpeedCounter SpeedColumn28 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter29" class="SpeedCounter SpeedColumn29 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter30" class="SpeedCounter SpeedColumn30 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter31" class="SpeedCounter SpeedColumn31 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter32" class="SpeedCounter SpeedColumn32 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter33" class="SpeedCounter SpeedColumn33 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter34" class="SpeedCounter SpeedColumn34 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter35" class="SpeedCounter SpeedColumn35 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter36" class="SpeedCounter SpeedColumn36 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter37" class="SpeedCounter SpeedColumn37 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter38" class="SpeedCounter SpeedColumn38 is-hidden" hittest="false" />
-                            <Panel id="SpeedCounter39" class="SpeedCounter SpeedColumn39 is-hidden" hittest="false" />
-                        </Panel>
-                    </Panel>
-                    <Panel class="SpeedTimeAxis" hittest="false">
-                        <Label class="GraphAxisLabel SpeedFirstTick" text="39" hittest="false" />
-                        <Label class="GraphAxisLabel SpeedMiddleTick" text="20" hittest="false" />
-                        <Label class="GraphAxisLabel SpeedFinalTick" text="0" hittest="false" />
-                    </Panel>
-                    <Label class="GraphNote" text="Ticks ago" hittest="false" />
-                </Panel>
-                <Panel class="GraphLegend" hittest="false">
-                    <Label class="LegendHit" text="O Hit" hittest="false" />
-                    <Label class="LegendMiss" text="X Miss" hittest="false" />
-                    <Label class="LegendCounter" text="| Counter" hittest="false" />
-                    <Label class="LegendStop" text="15 u/s Stop" hittest="false" />
-                    <Label class="LegendLimit" text="Accuracy" hittest="false" />
-                </Panel>
-            </Panel>
-
             <Panel id="HistogramOverlay" class="GraphCard is-hidden" hittest="false">
                 <Panel class="GraphHeader" hittest="false">
-                    <Label class="Title" text="A/D SWITCH TIMING" hittest="false" />
+                    <Label id="HistogramGraphTitle" class="Title" text="{s:histogram_graph_title}" hittest="false" />
                     <Label id="HistogramGraphTotal" class="GraphValue" text="{s:histogram_graph_total}" hittest="false" />
                 </Panel>
                 <Panel class="HistogramScale" hittest="false">

@@ -1,7 +1,9 @@
 import { Console, CustomHudLayout, Entities, type Entity } from "cs_script/point_script";
 import {
+  HISTOGRAM_FILTERS,
   HISTORY_LIMIT_OPTIONS,
   SPEED_REFRESH_OPTIONS,
+  type HistogramFilter,
   type PracticeHistory,
   type SpeedRefreshTicks,
   type SpeedTrace,
@@ -12,7 +14,7 @@ import type { ShotTransition, TransitionType } from "../core/strafeTracker";
 import { STATIC_BOT_COUNTS, type PracticeMode, type StaticBotCount } from "../game/botManager";
 import { renderHistogramOverlay, renderSpeedOverlay, type GraphHudView } from "./hudGraphs";
 import { NativeWallGraph } from "./nativeWallGraph";
-import { buildHistogramPlot, buildSpeedPlot, type PracticePlot } from "./practiceGeometry";
+import { buildHistogramPlot, buildSpeedPlot, histogramTitle, type PracticePlot } from "./practiceGeometry";
 import { formatSpeedGraph, formatTimingHistogram } from "./practiceGraphs";
 import { releaseGraphModelAssets } from "./wallGraphModels";
 import { WORLD_TEXT_BYTES, worldTextByteLength } from "./worldText";
@@ -52,6 +54,7 @@ interface GraphSettings {
   speedRefreshTicks: SpeedRefreshTicks;
   frozenSpeedTrace: SpeedTrace | null | undefined;
   histogramEnabled: boolean;
+  histogramFilter: HistogramFilter;
   graphTextSize: GraphTextSize;
   historyLimit: number;
 }
@@ -109,7 +112,7 @@ export class HudController {
     { mode, modeIssue, staticBotCount }: { mode: PracticeMode; modeIssue: string; staticBotCount: StaticBotCount },
     {
       details, advancedEnabled, speedGraphEnabled, speedRefreshTicks, frozenSpeedTrace,
-      histogramEnabled, graphTextSize, historyLimit,
+      histogramEnabled, histogramFilter, graphTextSize, historyLimit,
     }: GraphSettings & { details: boolean; advancedEnabled: boolean },
     stats: StatsSummary,
     latest: ShotFeedback | null,
@@ -141,6 +144,10 @@ export class HudController {
       this.toggle(slot, `SpeedRefresh${interval}`, "is-selected", interval === speedRefreshTicks);
     }
     this.label(slot, "HistogramSetting", "histogram_setting", histogramEnabled ? "ON" : "OFF");
+    this.label(slot, "HistogramGraphTitle", "histogram_graph_title", histogramTitle(histogramFilter));
+    for (const filter of HISTOGRAM_FILTERS) {
+      this.toggle(slot, `HistogramFilter_${filter}`, "is-selected", filter === histogramFilter);
+    }
     this.label(slot, "HistorySetting", "history_setting", String(historyLimit));
     for (const limit of HISTORY_LIMIT_OPTIONS) this.toggle(slot, `History${limit}`, "is-selected", limit === historyLimit);
     const hud = this.activeLayout;
@@ -159,27 +166,30 @@ export class HudController {
   }
 
   renderSpeedGraphOverlay(slot: number, trace: SpeedTrace | null): void {
-    if (this.activeLayout && this.changed(slot, "plot/speed", speedPlotKey(trace))) {
-      renderSpeedOverlay(this.graphView(slot), trace);
+    const layout = this.activeLayout;
+    if (layout && this.changed(slot, "plot/speed", speedPlotKey(trace))) {
+      renderSpeedOverlay(this.graphView(slot, layout), trace);
     }
   }
 
   renderHistogramOverlay(
     slot: number,
-    { histogramEnabled, historyLimit, history }: Pick<GraphSettings, "histogramEnabled" | "historyLimit"> & { history: PracticeHistory },
+    { histogramEnabled, histogramFilter, historyLimit, history }:
+      Pick<GraphSettings, "histogramEnabled" | "histogramFilter" | "historyLimit"> & { history: PracticeHistory },
   ): void {
-    if (!this.activeLayout || !histogramEnabled) return;
-    const attempts = history.recentAttempts(historyLimit);
+    const layout = this.activeLayout;
+    if (!layout || !histogramEnabled) return;
+    const attempts = history.recentAttempts(historyLimit, histogramFilter);
     if (this.changed(slot, "plot/histogram", JSON.stringify([historyLimit, attempts]))) {
-      renderHistogramOverlay(this.graphView(slot), attempts, historyLimit);
+      renderHistogramOverlay(this.graphView(slot, layout), attempts, historyLimit);
     }
   }
 
-  private graphView(slot: number): GraphHudView {
+  private graphView(slot: number, layout: CustomHudLayout): GraphHudView {
     return {
-      toggle: (panel, name, enabled) => this.toggle(slot, panel, name, enabled),
-      select: (panel, name, group) => this.select(slot, panel, name, group),
-      label: (panel, variable, value) => this.label(slot, panel, variable, value),
+      toggle: (panel, name, enabled) => this.toggle(slot, panel, name, enabled, layout),
+      select: (panel, name, group) => this.select(slot, panel, name, group, layout),
+      label: (panel, variable, value) => this.label(slot, panel, variable, value, layout),
     };
   }
 
@@ -204,9 +214,9 @@ export class HudController {
     this.entity("wt_stats")?.FireInput({ input: "SetMessage", value: worldText(lines) });
   }
 
-  publishHistogramGraph(attempts: readonly number[], historyLimit: number): void {
-    this.publishGraph("wt_timing_histogram", this.histogramGraph, JSON.stringify([historyLimit, attempts]),
-      () => buildHistogramPlot(attempts, historyLimit), () => formatTimingHistogram(attempts, historyLimit));
+  publishHistogramGraph(attempts: readonly number[], historyLimit: number, filter: HistogramFilter): void {
+    this.publishGraph("wt_timing_histogram", this.histogramGraph, JSON.stringify([historyLimit, filter, attempts]),
+      () => buildHistogramPlot(attempts, historyLimit, filter), () => formatTimingHistogram(attempts, historyLimit, filter));
   }
 
   publishSpeedGraph(trace: SpeedTrace | null, speedPaused: boolean): void {
@@ -272,22 +282,19 @@ export class HudController {
     return entity;
   }
 
-  private label(slot: number, panel: string, variable: string, value: string): void {
-    const hud = this.activeLayout;
+  private label(slot: number, panel: string, variable: string, value: string, hud = this.activeLayout): void {
     if (hud && this.changed(slot, `label/${panel}/${variable}`, value)) {
       hud.SetDialogVariableStringForPlayer(slot, panel, variable, value);
     }
   }
 
-  private toggle(slot: number, panel: string, name: string, enabled: boolean): void {
-    const hud = this.activeLayout;
+  private toggle(slot: number, panel: string, name: string, enabled: boolean, hud = this.activeLayout): void {
     if (hud && this.changed(slot, `${panel}/${name}`, enabled)) {
       hud.SetHasClassForPlayer(slot, panel, name, enabled);
     }
   }
 
-  private select(slot: number, panel: string, name: string, group = "style"): void {
-    const hud = this.activeLayout;
+  private select(slot: number, panel: string, name: string, group = "style", hud = this.activeLayout): void {
     if (!hud) return;
     const key = `select/${panel}/${group}`;
     const previous = this.playerValues.get(slot)?.get(key);
