@@ -11,7 +11,8 @@ import {
 import type { ShotGrade, ShotResult } from "../core/shotAnalyzer";
 import type { CounterStrafeTimingSummary, StatsBucketSummary, StatsSummary } from "../core/statsManager";
 import type { ShotTransition, TransitionType } from "../core/strafeTracker";
-import { STATIC_BOT_COUNTS, type PracticeMode, type StaticBotCount } from "../game/botManager";
+import { STATIC_BOT_COUNTS, type BotManager } from "../game/botManager";
+import { PEEK_DISTANCES, PEEK_GAPS, type PeekLane } from "../game/peekLane";
 import { renderHistogramOverlay, renderSpeedOverlay, type GraphHudView } from "./hudGraphs";
 import { NativeWallGraph } from "./nativeWallGraph";
 import { buildHistogramPlot, buildSpeedPlot, histogramTitle, type PracticePlot } from "./practiceGeometry";
@@ -109,19 +110,37 @@ export class HudController {
 
   renderSession(
     slot: number,
-    { mode, modeIssue, staticBotCount }: { mode: PracticeMode; modeIssue: string; staticBotCount: StaticBotCount },
+    bots: Pick<BotManager, "mode" | "modeIssue" | "staticBotCount" | "peekBotCount" | "peekStrafeEnabled">,
+    peekLane: Pick<PeekLane, "distance" | "gap" | "issue">,
     {
-      details, advancedEnabled, speedGraphEnabled, speedRefreshTicks, frozenSpeedTrace,
+      details, peekSettings, advancedEnabled, speedGraphEnabled, speedRefreshTicks, frozenSpeedTrace,
       histogramEnabled, histogramFilter, graphTextSize, historyLimit,
-    }: GraphSettings & { details: boolean; advancedEnabled: boolean },
+    }: GraphSettings & { details: boolean; peekSettings: boolean; advancedEnabled: boolean },
     stats: StatsSummary,
     latest: ShotFeedback | null,
     notice: string,
   ): void {
+    const { mode, staticBotCount, peekBotCount, peekStrafeEnabled } = bots;
+    const peeking = mode === "PEEK_CORNER";
+    const showingPeekSettings = peeking && peekSettings;
+    const modeIssue = bots.modeIssue || (details && showingPeekSettings ? peekLane.issue : "");
     this.label(slot, "ModeText", "mode_text", mode.replaceAll("_", " "));
     this.label(slot, "ModeIssue", "mode_issue", modeIssue);
     this.toggle(slot, "ModeIssue", "is-hidden", !modeIssue);
     this.toggle(slot, "DetailsPanel", "is-hidden", !details);
+    this.toggle(slot, "PeekSettingsSwitch", "is-hidden", !peeking);
+    this.toggle(slot, "PeekSettingsPanel", "is-hidden", !showingPeekSettings);
+    this.toggle(slot, "GeneralSettingsPanel", "is-hidden", showingPeekSettings);
+    this.label(slot, "PeekSettingsText", "peek_settings_text", showingPeekSettings ? "HUD Settings" : "PEEK Settings");
+    if (showingPeekSettings) {
+      for (const distance of PEEK_DISTANCES) {
+        this.toggle(slot, `PeekDistance_${distance}`, "is-selected", distance === peekLane.distance);
+      }
+      for (const gap of PEEK_GAPS) this.toggle(slot, `PeekGap_${gap}`, "is-selected", gap === peekLane.gap);
+      for (const count of STATIC_BOT_COUNTS) this.toggle(slot, `PeekBotCount${count}`, "is-selected", count === peekBotCount);
+      this.toggle(slot, "PeekMovementStatic", "is-selected", !peekStrafeEnabled);
+      this.toggle(slot, "PeekMovementStrafe", "is-selected", peekStrafeEnabled);
+    }
     this.toggle(slot, "StaticBotCountSetting", "is-hidden", mode !== "STATIC");
     for (const count of STATIC_BOT_COUNTS) {
       this.toggle(slot, `StaticBotCount${count}`, "is-selected", count === staticBotCount);

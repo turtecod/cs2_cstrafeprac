@@ -33,12 +33,14 @@ import { StrafeTracker, TICK_MS, type ShotTransition, type StrafeTrackerSnapshot
 import { BotManager, STATIC_BOT_COUNTS, type PracticeMode, type StaticBotCount } from "./game/botManager";
 import { givePracticeWeapon, parseChatCommand, type PracticeCommand } from "./game/chatCommands";
 import { configurePracticeEnvironment, prepareRound } from "./game/envSetup";
+import { PEEK_DISTANCES, PEEK_GAPS, PeekLane, type PeekDistance, type PeekGap } from "./game/peekLane";
 import { GRAPH_TEXT_SIZE_OPTIONS, HudController, type GraphTextSize, type ShotFeedback } from "./ui/hudController";
 
 interface PlayerState {
   tracker: StrafeTracker;
   stats: StatsManager;
   details: boolean;
+  peekSettings: boolean;
   advancedEnabled: boolean;
   speedGraphEnabled: boolean;
   speedRefreshTicks: SpeedRefreshTicks;
@@ -62,6 +64,7 @@ interface PlayerMemory {
   tracker: StrafeTrackerSnapshot;
   stats: StatsSnapshot;
   details: boolean;
+  peekSettings?: boolean;
   advancedEnabled?: boolean;
   speedGraphEnabled?: boolean;
   speedRefreshTicks?: SpeedRefreshTicks;
@@ -81,6 +84,7 @@ interface ReloadMemory {
   version: 1;
   mode: PracticeMode;
   staticBotCount?: StaticBotCount;
+  peek?: { distance: PeekDistance; gap: PeekGap; botCount: StaticBotCount; strafe: boolean };
   players: [number, PlayerMemory][];
   graphOwnerSlot?: number | null;
 }
@@ -108,12 +112,25 @@ interface RecordedFire {
   transition: ShotTransition;
 }
 
+type PeekSetting =
+  | { type: "distance"; value: PeekDistance }
+  | { type: "gap"; value: PeekGap }
+  | { type: "bot-count"; value: StaticBotCount }
+  | { type: "strafe"; value: boolean };
+
 const modesByButton: ReadonlyMap<string, PracticeMode> = new Map([
   ["ModeStatic", "STATIC"], ["ModePeek", "PEEK_CORNER"], ["ModeMoving", "MOVING_TARGET"],
 ]);
 const staticBotCountByButton: ReadonlyMap<string, StaticBotCount> = new Map(
   STATIC_BOT_COUNTS.map((count) => [`StaticBotCount${count}`, count]),
 );
+const peekSettingsByButton: ReadonlyMap<string, PeekSetting> = new Map<string, PeekSetting>([
+  ...PEEK_DISTANCES.map((value) => [`PeekDistance_${value}`, { type: "distance", value }] as const),
+  ...PEEK_GAPS.map((value) => [`PeekGap_${value}`, { type: "gap", value }] as const),
+  ...STATIC_BOT_COUNTS.map((value) => [`PeekBotCount${value}`, { type: "bot-count", value }] as const),
+  ["PeekMovementStatic", { type: "strafe", value: false }],
+  ["PeekMovementStrafe", { type: "strafe", value: true }],
+]);
 const historyLimitsByButton: ReadonlyMap<string, number> = new Map(
   HISTORY_LIMIT_OPTIONS.map((limit) => [`History${limit}`, limit]),
 );
@@ -128,6 +145,7 @@ const graphTextSizeByButton: ReadonlyMap<string, GraphTextSize> = new Map(
 );
 const players = new Map<number, PlayerState>();
 const bots = new BotManager();
+const peekLane = new PeekLane();
 const hud = new HudController();
 const pendingShots: GunFire[] = [];
 const pendingHits: TargetHit[] = [];
@@ -143,6 +161,7 @@ function newState(memory?: PlayerMemory): PlayerState {
     tracker: new StrafeTracker(memory?.tracker),
     stats: new StatsManager(memory?.stats),
     details: memory?.details ?? false,
+    peekSettings: memory?.peekSettings ?? true,
     advancedEnabled: memory?.advancedEnabled ?? false,
     speedGraphEnabled: memory?.speedGraphEnabled ?? false,
     speedRefreshTicks: isSpeedRefreshTicks(speedRefreshTicks) ? speedRefreshTicks : DEFAULT_SPEED_REFRESH_TICKS,
@@ -194,7 +213,7 @@ function resetTracking(state: PlayerState, pawn: CSPlayerPawn | null): void {
 }
 
 function renderPlayer(slot: number, state: PlayerState): void {
-  hud.renderSession(slot, bots, state, state.stats.summary(), state.latest, state.notice);
+  hud.renderSession(slot, bots, peekLane, state, state.stats.summary(), state.latest, state.notice);
   hud.renderHistogramOverlay(slot, state);
   refreshSpeedHud(slot, state, sampledTick, true);
   state.dirty = false;
@@ -386,6 +405,7 @@ function flushTick(): void {
 
 function resetRound(): void {
   bots.resetRound();
+  peekLane.refreshEntities();
   hud.refreshEntities();
   pendingShots.length = 0;
   pendingHits.length = 0;
@@ -415,6 +435,20 @@ function setMode(controller: CSPlayerController, mode: PracticeMode): void {
   }
   state.notice = "";
   renderPlayer(slot, state);
+}
+
+function applyPeekSetting(setting: PeekSetting): void {
+  if (bots.mode !== "PEEK_CORNER") return;
+  switch (setting.type) {
+    case "distance": peekLane.setDistance(setting.value); break;
+    case "gap": peekLane.setGap(setting.value); break;
+    case "bot-count": bots.setPeekBotCount(setting.value); break;
+    case "strafe": bots.setPeekStrafeEnabled(setting.value); break;
+  }
+  for (const state of players.values()) {
+    clearExposure(state);
+    state.dirty = true;
+  }
 }
 
 function applyCommand(controller: CSPlayerController, command: PracticeCommand): void {
@@ -566,6 +600,19 @@ Instance.OnPlayerPing(({ player }) => {
   if (isTrainee(player)) applyCommand(player, { type: "speed-pause" });
 });
 
+function stepOption<T>(options: readonly T[], current: T, delta: number): T {
+  return options[options.indexOf(current) + delta] ?? current;
+}
+
+Instance.OnScriptInput("peek_distance_nearer", () =>
+  applyPeekSetting({ type: "distance", value: stepOption(PEEK_DISTANCES, peekLane.distance, -1) }));
+Instance.OnScriptInput("peek_distance_farther", () =>
+  applyPeekSetting({ type: "distance", value: stepOption(PEEK_DISTANCES, peekLane.distance, 1) }));
+Instance.OnScriptInput("peek_gap_narrower", () =>
+  applyPeekSetting({ type: "gap", value: stepOption(PEEK_GAPS, peekLane.gap, -1) }));
+Instance.OnScriptInput("peek_gap_wider", () =>
+  applyPeekSetting({ type: "gap", value: stepOption(PEEK_GAPS, peekLane.gap, 1) }));
+
 Instance.OnCustomHudClicked(({ player, layout, buttonId }) => {
   if (!hud.owns(layout) || !isTrainee(player)) return;
   const slot = player.GetPlayerSlot();
@@ -573,6 +620,7 @@ Instance.OnCustomHudClicked(({ player, layout, buttonId }) => {
   if (!state?.details) return;
   const mode = modesByButton.get(buttonId);
   const staticBotCount = staticBotCountByButton.get(buttonId);
+  const peekSetting = peekSettingsByButton.get(buttonId);
   const historyLimit = historyLimitsByButton.get(buttonId);
   const histogramFilter = histogramFiltersByButton.get(buttonId);
   const speedRefreshTicks = speedRefreshByButton.get(buttonId);
@@ -581,6 +629,12 @@ Instance.OnCustomHudClicked(({ player, layout, buttonId }) => {
   else if (staticBotCount !== undefined && bots.mode === "STATIC") {
     bots.setStaticBotCount(staticBotCount);
     for (const playerState of players.values()) playerState.dirty = true;
+    renderPlayer(slot, state);
+  } else if (buttonId === "TogglePeekSettings" && bots.mode === "PEEK_CORNER") {
+    state.peekSettings = !state.peekSettings;
+    renderPlayer(slot, state);
+  } else if (peekSetting && state.peekSettings && bots.mode === "PEEK_CORNER") {
+    applyPeekSetting(peekSetting);
     renderPlayer(slot, state);
   } else if (buttonId === "CloseDetails") applyCommand(player, { type: "hud" });
   else if (buttonId === "ToggleAdvanced") applyCommand(player, { type: "advanced" });
@@ -612,9 +666,14 @@ Instance.OnScriptReload<ReloadMemory>({
       version: 1,
       mode: bots.mode,
       staticBotCount: bots.staticBotCount,
+      peek: {
+        distance: peekLane.distance, gap: peekLane.gap,
+        botCount: bots.peekBotCount, strafe: bots.peekStrafeEnabled,
+      },
       graphOwnerSlot: graphOwnerSlot ?? null,
       players: [...players].map(([slot, state]) => [slot, {
         tracker: state.tracker.snapshot(), stats: state.stats.snapshot(), details: state.details,
+        peekSettings: state.peekSettings,
         advancedEnabled: state.advancedEnabled, historyLimit: state.historyLimit, history: state.history.snapshot(),
         speedGraphEnabled: state.speedGraphEnabled, histogramEnabled: state.histogramEnabled,
         histogramFilter: state.histogramFilter,
@@ -629,6 +688,16 @@ Instance.OnScriptReload<ReloadMemory>({
     if (memory?.version === 1) {
       const count = STATIC_BOT_COUNTS.find((option) => option === memory.staticBotCount);
       if (count !== undefined) bots.setStaticBotCount(count);
+      const peek = memory.peek;
+      if (peek) {
+        const distance = PEEK_DISTANCES.find((option) => option === peek.distance);
+        const gap = PEEK_GAPS.find((option) => option === peek.gap);
+        const peekCount = STATIC_BOT_COUNTS.find((option) => option === peek.botCount);
+        if (distance !== undefined) peekLane.setDistance(distance);
+        if (gap !== undefined) peekLane.setGap(gap);
+        if (peekCount !== undefined) bots.setPeekBotCount(peekCount);
+        bots.setPeekStrafeEnabled(peek.strafe === true);
+      }
       bots.setMode(memory.mode);
     }
     resetRound();

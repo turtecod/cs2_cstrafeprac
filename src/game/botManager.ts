@@ -6,6 +6,14 @@ import {
   type CSPlayerPawn,
   type Entity,
 } from "cs_script/point_script";
+import {
+  advancePeekMotion,
+  isPeekBotSpot,
+  makePeekBoundary,
+  startPeekMotion,
+  type PeekBoundary,
+  type PeekMotion,
+} from "./peekMovement";
 
 export type PracticeMode = "STATIC" | "PEEK_CORNER" | "MOVING_TARGET";
 export const STATIC_BOT_COUNTS = [1, 5, 10, 20] as const;
@@ -15,7 +23,7 @@ type Lane = "open" | "peek";
 type Position = ReturnType<Entity["GetAbsOrigin"]>;
 type Marker = { position: Position; angles: ReturnType<Entity["GetAbsAngles"]> };
 type MovingRoute = { start: Marker; end: Marker; duration: number };
-type StaticTarget = { marker: Marker; active: boolean };
+type GroupedTarget = { marker: Marker; active: boolean; motion?: PeekMotion };
 
 const zeroVelocity: Position = { x: 0, y: 0, z: 0 };
 const movingSpeed = 115;
@@ -24,10 +32,12 @@ const laneMarkers = { open: "spawn_lane_open", peek: "spawn_lane_peek" } as cons
 const legacyStaticMarkers = ["bot_spot_1", "bot_spot_2", "bot_spot_3"];
 const groupedStaticMarker = "bot_static_spot";
 const peekMarker = "bot_spot_4";
+const groupedPeekMarker = "bot_peek_spot";
+const peekBoundaryMarker = "peek_bot_boundary";
 const movingMarkers = ["bot_spot_5", "bot_spot_6"] as const;
 const modeMarkers: Record<PracticeMode, readonly string[]> = {
   STATIC: [laneMarkers.open],
-  PEEK_CORNER: [laneMarkers.peek, peekMarker],
+  PEEK_CORNER: [laneMarkers.peek],
   MOVING_TARGET: [laneMarkers.open, ...movingMarkers],
 };
 
@@ -44,14 +54,19 @@ function isBotPawn(pawn: CSPlayerPawn | undefined): pawn is CSPlayerPawn {
 export class BotManager {
   private currentMode: PracticeMode = "STATIC";
   private requestedStaticCount: StaticBotCount = 1;
+  private requestedPeekCount: StaticBotCount = 1;
+  private strafePeek = false;
   private readonly warned = new Set<string>();
   private readonly missingMarkers = new Set<string>();
   private readonly lanes = new Map<Lane, Marker>();
   private markersLoaded = false;
   private legacyStaticSpots: Marker[] = [];
   private groupedStaticSpots: Marker[] = [];
-  private readonly staticTargets = new Map<CSPlayerPawn, StaticTarget>();
+  private groupedPeekSpots: Marker[] = [];
+  private readonly groupedTargets = new Map<CSPlayerPawn, GroupedTarget>();
   private peekSpot: Marker | undefined;
+  private peekBoundary: PeekBoundary | undefined;
+  private peekLayoutIssue = "";
   private movingRoute: MovingRoute | undefined;
   private target: CSPlayerPawn | undefined;
   private spotIndex = 0;
@@ -67,24 +82,48 @@ export class BotManager {
     return this.requestedStaticCount;
   }
 
-  private get effectiveStaticCount(): number {
-    return Math.min(this.requestedStaticCount, this.groupedStaticSpots.length || 1);
+  get peekBotCount(): StaticBotCount {
+    return this.requestedPeekCount;
   }
 
-  private get usesGroupedStaticSpots(): boolean {
-    return this.currentMode === "STATIC" && this.groupedStaticSpots.length > 0;
+  get peekStrafeEnabled(): boolean {
+    return this.strafePeek;
+  }
+
+  private get groupedSpots(): readonly Marker[] {
+    if (this.currentMode === "STATIC") return this.groupedStaticSpots;
+    if (this.currentMode === "PEEK_CORNER") return this.groupedPeekSpots;
+    return [];
+  }
+
+  private get effectiveBotCount(): number {
+    if (this.currentMode === "MOVING_TARGET") return 1;
+    if (this.currentMode === "PEEK_CORNER" && this.peekLayoutIssue) return 0;
+    const requested = this.currentMode === "STATIC" ? this.requestedStaticCount : this.requestedPeekCount;
+    return Math.min(requested, this.groupedSpots.length || 1);
   }
 
   get modeIssue(): string {
     const missing = modeMarkers[this.currentMode].find((name) => this.missingMarkers.has(name));
     if (missing) return `Missing ${missing}`;
     if (this.currentMode === "STATIC") {
-      const effective = this.effectiveStaticCount;
+      const effective = this.effectiveBotCount;
       if (effective < this.requestedStaticCount) {
         return `STATIC limited to ${effective}/${this.requestedStaticCount} (add ${groupedStaticMarker} markers)`;
       }
       const missingLegacy = legacyStaticMarkers.find((name) => this.missingMarkers.has(name));
       if (missingLegacy) return `Missing ${missingLegacy}`;
+    }
+    if (this.currentMode === "PEEK_CORNER") {
+      if (this.peekLayoutIssue) return this.peekLayoutIssue;
+      const effective = this.effectiveBotCount;
+      if (effective < this.requestedPeekCount) {
+        return `PEEK limited to ${effective}/${this.requestedPeekCount} (valid ${groupedPeekMarker} markers)`;
+      }
+      if (this.missingMarkers.has(peekMarker)) return `Missing ${peekMarker}`;
+      if (this.strafePeek && this.groupedPeekSpots.length === 0) {
+        return `PEEK strafe needs ${groupedPeekMarker} and ${peekBoundaryMarker}`;
+      }
     }
     if (this.currentMode === "MOVING_TARGET" && !this.movingRoute) {
       return "bot_spot_5 / bot_spot_6 need distinct, level endpoints";
@@ -93,11 +132,10 @@ export class BotManager {
   }
 
   setMode(mode: PracticeMode): void {
-    const trimmingStaticRoster = mode === "STATIC" && this.usesGroupedStaticSpots &&
-      this.staticTargets.size > this.effectiveStaticCount;
+    const trimmingRoster = mode === this.currentMode && this.groupedTargets.size > this.effectiveBotCount;
     this.currentMode = mode;
     if (!this.markersLoaded) return;
-    if (!trimmingStaticRoster) this.resetTargets();
+    if (!trimmingRoster) this.resetTargets();
     this.reconcileTargets();
   }
 
@@ -108,6 +146,20 @@ export class BotManager {
     this.reconcileTargets();
   }
 
+  setPeekBotCount(count: StaticBotCount): void {
+    this.requestedPeekCount = count;
+    if (!this.markersLoaded || this.currentMode !== "PEEK_CORNER") return;
+    this.applyBotQuota();
+    this.reconcileTargets();
+  }
+
+  setPeekStrafeEnabled(enabled: boolean): void {
+    this.strafePeek = enabled;
+    if (!enabled) {
+      for (const target of this.groupedTargets.values()) delete target.motion;
+    }
+  }
+
   resetRound(): void {
     this.lanes.clear();
     this.missingMarkers.clear();
@@ -115,7 +167,7 @@ export class BotManager {
       const marker = this.readMarker(laneMarkers[lane]);
       if (marker) this.lanes.set(lane, marker);
     }
-    this.groupedStaticSpots = this.readGroupedStaticSpots();
+    this.groupedStaticSpots = this.readGroupedSpots(Entities.FindByName(groupedStaticMarker));
     this.legacyStaticSpots = [];
     if (this.groupedStaticSpots.length === 0) {
       for (const name of legacyStaticMarkers) {
@@ -123,7 +175,7 @@ export class BotManager {
         if (marker) this.legacyStaticSpots.push(marker);
       }
     }
-    this.peekSpot = this.readMarker(peekMarker);
+    this.readPeekLayout();
     const start = this.readMarker(movingMarkers[0]);
     const end = this.readMarker(movingMarkers[1]);
     this.movingRoute = undefined;
@@ -148,6 +200,7 @@ export class BotManager {
       this.nextBotLookup = gameTimeSeconds + botLookupInterval;
       this.reconcileTargets();
     }
+    if (this.currentMode === "PEEK_CORNER") this.updatePeekMotion(gameTimeSeconds);
 
     const route = this.movingRoute;
     if (this.currentMode !== "MOVING_TARGET" || !route || !this.targetIsAvailable(this.target)) return;
@@ -176,25 +229,26 @@ export class BotManager {
   }
 
   onPlayerReset(pawn: CSPlayerPawn): void {
-    if (!this.usesGroupedStaticSpots || !isBotPawn(pawn)) return;
-    this.staticTargets.delete(pawn);
+    if (this.groupedSpots.length === 0 || !isBotPawn(pawn)) return;
+    this.groupedTargets.delete(pawn);
     this.nextBotLookup = 0;
   }
 
   isExposed(pawn: CSPlayerPawn): boolean {
-    if (!this.peekSpot || !this.targetIsAvailable(this.target) || this.target.GetTeamNumber() === pawn.GetTeamNumber()) {
-      return false;
+    if (this.currentMode !== "PEEK_CORNER") return false;
+    const start = pawn.GetEyePosition();
+    const team = pawn.GetTeamNumber();
+    if (this.groupedPeekSpots.length === 0) {
+      return this.peekSpot !== undefined && this.canSeeTarget(start, team, this.target);
     }
-    const trace = Instance.TraceLine({
-      start: pawn.GetEyePosition(),
-      end: this.target.GetEyePosition(),
-      ignorePlayers: true,
-    });
-    return !trace.didHit && !trace.startedInSolid;
+    for (const [target, placement] of this.groupedTargets) {
+      if (placement.active && this.canSeeTarget(start, team, target)) return true;
+    }
+    return false;
   }
 
   isManagedTarget(pawn: CSPlayerPawn): boolean {
-    return (this.target === pawn || this.staticTargets.get(pawn)?.active === true) &&
+    return (this.target === pawn || this.groupedTargets.get(pawn)?.active === true) &&
       this.targetIsAvailable(pawn);
   }
 
@@ -210,8 +264,9 @@ export class BotManager {
 
   rewardHeadshot(pawn: CSPlayerPawn): void {
     if (!this.isManagedTarget(pawn)) return;
-    if (this.usesGroupedStaticSpots) {
-      this.placeStaticTarget(pawn);
+    if (this.groupedTargets.has(pawn)) {
+      if (this.currentMode === "STATIC") this.placeGroupedTarget(pawn);
+      else pawn.SetHealth(100);
       return;
     }
     if (this.currentMode === "MOVING_TARGET" && this.movingRoute) {
@@ -232,9 +287,9 @@ export class BotManager {
     return undefined;
   }
 
-  private readGroupedStaticSpots(): Marker[] {
+  private readGroupedSpots(entities: readonly Entity[]): Marker[] {
     const spots = new Map<string, Marker>();
-    for (const entity of Entities.FindByName(groupedStaticMarker)) {
+    for (const entity of entities) {
       if (!entity.IsValid() || entity.GetClassName() !== "info_teleport_destination") continue;
       const position = entity.GetAbsOrigin();
       const key = `${position.x},${position.y},${position.z}`;
@@ -243,9 +298,57 @@ export class BotManager {
     return [...spots.values()];
   }
 
+  private readPeekLayout(): void {
+    this.peekSpot = undefined;
+    this.peekBoundary = undefined;
+    this.groupedPeekSpots = [];
+    this.peekLayoutIssue = "";
+    const spots = Entities.FindByName(groupedPeekMarker);
+    const boundaries = Entities.FindByName(peekBoundaryMarker);
+    if (spots.length === 0 && boundaries.length === 0) {
+      this.peekSpot = this.readMarker(peekMarker);
+      return;
+    }
+
+    const marker = boundaries[0];
+    if (boundaries.length === 1 && marker?.IsValid() && marker.GetClassName() === "info_target") {
+      this.peekBoundary = makePeekBoundary(marker.GetAbsOrigin(), marker.GetAbsAngles().yaw);
+    }
+    if (!this.peekBoundary) {
+      this.peekLayoutIssue = `PEEK needs one ${peekBoundaryMarker} info_target`;
+    } else {
+      const boundary = this.peekBoundary;
+      const candidates = this.readGroupedSpots(spots);
+      this.groupedPeekSpots = candidates.filter((spot) => isPeekBotSpot(boundary, spot.position));
+      if (this.groupedPeekSpots.length < candidates.length) {
+        this.warn(`Ignoring ${groupedPeekMarker} positions less than 32 units into the bot side of ${peekBoundaryMarker}`);
+      }
+      if (this.groupedPeekSpots.length === 0) {
+        this.peekLayoutIssue = `PEEK needs ${groupedPeekMarker} at least 32 units into the bot side`;
+      }
+    }
+    if (this.peekLayoutIssue) this.warn(this.peekLayoutIssue);
+  }
+
+  private updatePeekMotion(time: number): void {
+    const boundary = this.peekBoundary;
+    if (!this.strafePeek || !boundary) return;
+    for (const [pawn, target] of this.groupedTargets) {
+      if (!target.active || !this.targetIsAvailable(pawn)) continue;
+      target.motion ??= startPeekMotion(time);
+      advancePeekMotion(pawn, target.marker.position, boundary, target.motion, time);
+    }
+  }
+
+  private canSeeTarget(start: Position, team: number, target: CSPlayerPawn | undefined): boolean {
+    if (!this.targetIsAvailable(target) || target.GetTeamNumber() === team) return false;
+    const trace = Instance.TraceLine({ start, end: target.GetEyePosition(), ignorePlayers: true });
+    return !trace.didHit && !trace.startedInSolid;
+  }
+
   private resetTargets(): void {
     this.target = undefined;
-    this.staticTargets.clear();
+    this.groupedTargets.clear();
     this.spotIndex = 0;
     this.movingStart = undefined;
     this.reverseRoute = false;
@@ -254,45 +357,45 @@ export class BotManager {
   }
 
   private applyBotQuota(): void {
-    const quota = this.currentMode === "STATIC" ? this.effectiveStaticCount : 1;
-    Console.SetConvar("bot_quota", quota);
+    Console.SetConvar("bot_quota", this.effectiveBotCount);
   }
 
   private reconcileTargets(): void {
+    if (this.currentMode === "PEEK_CORNER" && this.peekLayoutIssue) return;
     const available = this.findTargets();
-    if (this.usesGroupedStaticSpots) {
-      this.reconcileStaticTargets(available);
+    if (this.groupedSpots.length > 0) {
+      this.reconcileGroupedTargets(available);
     } else if (!this.target || !available.includes(this.target)) {
       this.target = available[0];
       this.placeTarget();
     }
   }
 
-  private reconcileStaticTargets(available: CSPlayerPawn[]): void {
+  private reconcileGroupedTargets(available: CSPlayerPawn[]): void {
     const eligible = new Set(available);
-    for (const pawn of this.staticTargets.keys()) {
-      if (!eligible.has(pawn)) this.staticTargets.delete(pawn);
+    for (const pawn of this.groupedTargets.keys()) {
+      if (!eligible.has(pawn)) this.groupedTargets.delete(pawn);
     }
-    let vacancies = this.effectiveStaticCount;
+    let vacancies = this.effectiveBotCount;
     // Surplus bots reserve their placed spots until the engine removes them.
-    for (const target of this.staticTargets.values()) {
+    for (const target of this.groupedTargets.values()) {
       target.active = vacancies > 0;
       if (target.active) vacancies--;
     }
     for (const pawn of available) {
       if (vacancies === 0) break;
-      if (this.staticTargets.has(pawn)) continue;
-      this.placeStaticTarget(pawn);
+      if (this.groupedTargets.has(pawn)) continue;
+      this.placeGroupedTarget(pawn);
       vacancies--;
     }
   }
 
-  private placeStaticTarget(pawn: CSPlayerPawn): void {
-    const occupied = new Set([...this.staticTargets.values()].map(({ marker }) => marker));
-    const choices = this.groupedStaticSpots.filter((spot) => !occupied.has(spot));
+  private placeGroupedTarget(pawn: CSPlayerPawn): void {
+    const occupied = new Set([...this.groupedTargets.values()].map(({ marker }) => marker));
+    const choices = this.groupedSpots.filter((spot) => !occupied.has(spot));
     const marker = choices[Math.floor(Math.random() * choices.length)];
     if (marker) {
-      this.staticTargets.set(pawn, { marker, active: true });
+      this.groupedTargets.set(pawn, { marker, active: true });
       placePlayer(pawn, marker);
     }
     pawn.SetHealth(100);
