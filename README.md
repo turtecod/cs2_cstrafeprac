@@ -34,16 +34,19 @@ CS2가 설치되지 않은 빌드 환경에서는 `npm run types:valve`를 실�
 | `snd_fail` | `point_soundevent` | 이동 중 또는 공중 사격 시 재생 |
 | `spawn_lane_open` | `info_teleport_destination` | 오픈 레인 시작점 |
 | `spawn_lane_peek` | `info_teleport_destination` | 타겟 시야가 차단되는 코너 뒤 시작점 |
-| `bot_static_spot` | `info_teleport_destination` | STATIC 타겟 후보 위치. 모든 마커에 같은 이름을 쓰고 위치를 각각 다르게 배치 |
+| `spawn_lane_analysis` | `info_teleport_destination` | 양쪽 엄폐물이 보이는 정지 분석 레인 시작점 |
+| `bot_static_spot` | `info_teleport_destination` | OPEN 타겟의 배치 위치와 스트레이프 시작점. 모든 마커에 같은 이름을 쓰고 위치를 각각 다르게 배치 |
 | `bot_spot_1`–`bot_spot_3` | `info_teleport_destination` | `bot_static_spot`이 없는 기존 맵의 고정 타겟 위치. 유효 헤드샷마다 다음 위치로 순환 |
 | `bot_spot_4` | `info_teleport_destination` | 코너를 나왔을 때 보이는 피킹 타겟 |
-| `bot_spot_5`, `bot_spot_6` | `info_teleport_destination` | 같은 높이의 무빙 타겟 왕복 구간. 두 지점 사이에 장애물이 없어야 함 |
+| `bot_analysis_left_hide`, `bot_analysis_left_stop`, `bot_analysis_right_hide`, `bot_analysis_right_stop` | `info_teleport_destination` | 분석 레인의 왼쪽·오른쪽 엄폐 및 정지 위치 |
 
-Hammer에서 `F9`로 맵과 리소스를 빌드한 뒤 Tools 모드에서 CT로 입장합니다. 기본값은 연습용 T 봇 한 명입니다. STATIC의 `!hud`에서 **STATIC bots**를 선택하면 `bot_static_spot` 중 서로 다른 위치에 `1`, `5`, `10`, `20`명을 무작위로 배치합니다. 빈 마커가 있으면 유효 헤드샷을 맞은 봇만 빈자리로 옮겨집니다. 마커가 부족하면 배치 수가 줄어듭니다. 20명으로 연습하려면 CT 플레이어를 포함해 서버에 최소 21개 플레이어 슬롯이 필요합니다.
+Hammer에서 `F9`로 맵과 리소스를 빌드한 뒤 Tools 모드에서 CT로 입장합니다. OPEN의 기본값은 고정된 T 봇 한 명입니다. `!hud`의 **OPEN bots**에서 `1`, `5`, `10`, `20`명을 선택하면 `bot_static_spot` 중 서로 다른 위치에 무작위로 배치됩니다. 빈 마커가 있으면 유효 헤드샷을 맞은 봇만 빈자리로 옮겨집니다. **Static / Strafe** 버튼을 누르면 봇들이 각자 배치 위치 근처에서 플레이어를 향한 채 좌우로 움직입니다. 속도와 방향을 바꾸는 간격은 봇마다 달라집니다. 마커가 부족하면 배치 수가 줄어듭니다. 20명으로 연습하려면 CT 플레이어를 포함해 서버에 최소 21개 플레이어 슬롯이 필요합니다.
 
 현재 게임 모드가 봇 쿼터를 적용하지 않으면 로컬 Tools 콘솔에서 `bot_add_t`로 추가할 수 있습니다. 봇이나 마커가 빠져도 사격 판정은 동작하며, 누락된 엔티티는 서버 콘솔에 표시됩니다. HUD가 없는 경우 `point_worldtext`와 서버 콘솔에서 피드백을 볼 수 있습니다.
 
 움직이는 벽과 사격 갭, 벽면 사격 버튼, 무작위 타겟을 쓰는 피킹 레인은 [PEEK 레인 Hammer 설정](docs/peek-lane.md)을 따릅니다.
+
+엄폐물에서 나온 봇 한 명을 맞히고 정지 패턴을 확인하는 레인은 [ANALYSIS 레인 Hammer 설정](docs/analysis-lane.md)을 따릅니다.
 
 ## 연습 명령어
 
@@ -51,16 +54,17 @@ Hammer에서 `F9`로 맵과 리소스를 빌드한 뒤 Tools 모드에서 CT로 
 | --- | --- |
 | `!ak`, `!m4`, `!m4a1`, `!awp`, `!deagle`, `!usp` | 기존 무기를 제거하고 선택한 무기 지급. `!m4`는 M4A4, `!m4a1`은 M4A1-S |
 | `!lane`, `!peek` | 오픈 레인 또는 피킹 코너로 이동 |
-| `!mode static` | 고정 타겟을 위치 마커에 다시 배치. 유효 헤드샷을 맞은 타겟은 빈 마커가 있으면 이동 |
+| `!mode open` | 고정과 스트레이프를 HUD에서 전환하는 오픈 레인 |
 | `!mode peek` | 코너 피킹. 타겟 시야가 열린 뒤 첫 발까지의 시간을 측정 |
-| `!mode move` | 두 지점 사이를 왕복하는 타겟 |
+| `!mode analysis` | 봇이 엄폐에서 나와 멈춘 뒤 맞힌 발의 감속 구간 분석 |
+| `!mode static`, `!mode move` | OPEN으로 이동하며 봇 동작을 각각 Static, Strafe로 설정 |
 | `!reset` | 명령을 입력한 플레이어의 세션 통계 초기화 |
 | `!hud` | 설정 메뉴와 마우스 입력 토글. 고급 통계 고정, 속도 그래프와 히스토그램 오버레이, 최근 시도 횟수를 설정. `CLOSE` 버튼으로 조작 복귀 |
 | `!advanced on`, `!advanced off` | 연습 중 상세 세션 통계 상시 표시 켜기·끄기. `!advanced`만 입력하면 토글 |
 | `!speedpause` | 속도 그래프 일시정지·재개 |
 | `!history <횟수>` | 히스토그램에 표시할 최근 전환 횟수 `15`, `30`, `50`, `100` 중 선택. 기본값은 `30` |
 
-봇과 월드 텍스트는 같은 맵을 사용하는 플레이어에게 공유됩니다. 모드를 바꾸면 공유 타겟의 동작이 바뀌고, 모드를 선택한 플레이어가 해당 레인으로 이동합니다. 현재 모드에 필요한 마커가 빠졌거나 MOVING 경로의 양 끝점이 유효하지 않으면 HUD에 확인할 항목이 표시됩니다. 등급, 통계, 상세 HUD는 플레이어 슬롯별로 관리하며 Tools 모드에서 스크립트를 다시 불러올 때 세션 통계와 연습 모드를 복원합니다.
+봇과 월드 텍스트는 같은 맵을 사용하는 플레이어에게 공유됩니다. 모드를 바꾸면 공유 타겟의 동작이 바뀌고, 모드를 선택한 플레이어가 해당 레인으로 이동합니다. 필요한 마커가 빠졌거나 ANALYSIS 경로의 양 끝점이 유효하지 않으면 HUD에 확인할 항목이 표시됩니다. 등급, 통계, 상세 HUD는 플레이어 슬롯별로 관리하며 Tools 모드에서 스크립트를 다시 불러올 때 세션 통계와 연습 모드를 복원합니다.
 
 `!hud`에서 **Speed graph**를 켜면 화면 아래 중앙에 최근 128틱(약 2초)의 수평 속도가 표시됩니다. **Timing histogram**은 화면 오른쪽에 표시됩니다. 두 그래프는 각각 켤 수 있고 기본값은 `OFF`입니다. `CLOSE`로 메뉴를 닫아도 켜 둔 그래프는 표시됩니다. **Graph text size**의 `Small`, `Default`, `Large`는 두 화면 그래프에 함께 적용됩니다. HUD 변경을 적용하려면 빌드한 `maps/scripts/main.js`와 저장소의 `panorama/`를 애드온의 같은 상대 경로에 복사한 뒤 Hammer에서 맵을 다시 빌드합니다.
 
@@ -176,4 +180,4 @@ if ($LASTEXITCODE -ne 0) { throw 'Graph model compile failed' }
 
 `npm test`는 무기별 속도 한계, 입력 전환의 틱 경계, 방향별 통계, 최근 시도 구간, 그래프 표시와 상태 스냅샷을 검증합니다. `npx tsc --noEmit`은 Valve 선언과의 타입 호환성을, `npm run build`는 단일 번들의 import 구성을 검사합니다.
 
-Hammer 빌드 후에는 고정 타겟의 사격 등급과 사운드, 피킹 시간, 무빙 봇의 왕복, HUD 버튼의 커서 해제, Tools 리로드 뒤 통계 보존을 인게임에서 확인하세요. 맵 지형과 `.vmap` 제작, Workshop 게시에는 Valve Workshop Tools가 필요합니다.
+Hammer 빌드 후에는 OPEN의 고정·스트레이프 전환, ANALYSIS의 좌우 출현과 명중 그래프, 사격 등급과 사운드, 피킹 시간, HUD 버튼의 커서 해제, Tools 리로드 뒤 통계 보존을 인게임에서 확인하세요. 맵 지형과 `.vmap` 제작, Workshop 게시에는 Valve Workshop Tools가 필요합니다.

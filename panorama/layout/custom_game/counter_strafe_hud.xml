@@ -8,7 +8,7 @@
         <Panel id="SpeedGraphOverlay" class="GraphCard SpeedGraphCard is-hidden" hittest="false">
             <Panel class="GraphHeader" hittest="false">
                 <Label class="Title" text="HORIZONTAL SPEED" hittest="false" />
-                <Label id="SpeedGraphPaused" class="GraphValue SpeedPaused is-hidden" text="PAUSED" hittest="false" />
+                <Label id="SpeedGraphPaused" class="GraphValue SpeedPaused is-hidden" text="{s:speed_graph_status}" hittest="false" />
             </Panel>
             <Panel class="SpeedChart" hittest="false">
                 <Label id="SpeedGraphScale" class="GraphAxisLabel" text="{s:speed_graph_scale}" hittest="false" />
@@ -974,6 +974,11 @@
             </Panel>
             <Label id="ModeIssue" class="Hit is-hidden" text="{s:mode_issue}" hittest="false" />
             <Label id="HitText" class="Hit" text="{s:hit_text}" hittest="false" />
+            <Panel id="AnalysisPanel" class="Analysis is-hidden" hittest="false">
+                <Label id="AnalysisStatus" class="AnalysisStatus" text="{s:analysis_status}" hittest="false" />
+                <Label id="AnalysisResult" class="AnalysisResult is-hidden" text="{s:analysis_result}" hittest="false" />
+                <Label id="AnalysisDetail" class="AnalysisDetail is-hidden" text="{s:analysis_detail}" hittest="false" />
+            </Panel>
 
             <Panel id="AdvancedPanel" class="Advanced is-hidden" hittest="false">
                 <Label id="SessionText" class="Session" text="{s:session_text}" hittest="false" />
@@ -981,14 +986,14 @@
 
             <Panel id="DetailsPanel" class="Details is-hidden" hittest="false">
                 <Panel class="PracticeModes" hittest="false">
-                    <Button id="ModeStatic" class="ModeButton">
-                        <Label text="STATIC" hittest="false" />
+                    <Button id="ModeOpen" class="ModeButton">
+                        <Label text="OPEN" hittest="false" />
                     </Button>
                     <Button id="ModePeek" class="ModeButton">
                         <Label text="PEEK" hittest="false" />
                     </Button>
-                    <Button id="ModeMoving" class="ModeButton">
-                        <Label text="MOVING" hittest="false" />
+                    <Button id="ModeAnalysis" class="ModeButton">
+                        <Label text="ANALYSIS" hittest="false" />
                     </Button>
                     <Button id="CloseDetails" class="ModeButton CloseButton">
                         <Label text="CLOSE" hittest="false" />
@@ -1058,19 +1063,22 @@
                     </Panel>
                 </Panel>
                 <Panel id="GeneralSettingsPanel" class="SettingsGroup" hittest="false">
-                    <Panel id="StaticBotCountSetting" class="SettingRow is-hidden" hittest="false">
-                        <Label class="SettingLabel" text="STATIC bots" hittest="false" />
+                    <Panel id="OpenBotCountSetting" class="SettingRow is-hidden" hittest="false">
+                        <Label class="SettingLabel" text="OPEN bots" hittest="false" />
                         <Panel class="SettingOptions" hittest="false">
-                            <Button id="StaticBotCount1" class="SettingButton">
+                            <Button id="ToggleOpenStrafe" class="SettingButton PeekOptionButton">
+                                <Label id="OpenStrafeSetting" text="{s:open_strafe_setting}" hittest="false" />
+                            </Button>
+                            <Button id="OpenBotCount1" class="SettingButton">
                                 <Label text="1" hittest="false" />
                             </Button>
-                            <Button id="StaticBotCount5" class="SettingButton">
+                            <Button id="OpenBotCount5" class="SettingButton">
                                 <Label text="5" hittest="false" />
                             </Button>
-                            <Button id="StaticBotCount10" class="SettingButton">
+                            <Button id="OpenBotCount10" class="SettingButton">
                                 <Label text="10" hittest="false" />
                             </Button>
-                            <Button id="StaticBotCount20" class="SettingButton">
+                            <Button id="OpenBotCount20" class="SettingButton">
                                 <Label text="20" hittest="false" />
                             </Button>
                         </Panel>

@@ -172,6 +172,29 @@
     color: #ffd090;
 }
 
+.Analysis {
+    width: 100%;
+    margin-top: 8px;
+    padding-top: 6px;
+    flow-children: down;
+    border-top: 1px solid #3e515d;
+}
+
+.PracticeCard .AnalysisStatus,
+.PracticeCard .AnalysisDetail {
+    width: 100%;
+    color: #a3b5c0;
+    font-size: 13px;
+}
+
+.PracticeCard .AnalysisResult {
+    width: 100%;
+    margin-top: 3px;
+    color: #a4d9f5;
+    font-size: 15px;
+    font-weight: bold;
+}
+
 .Advanced,
 .Details {
     width: 100%;

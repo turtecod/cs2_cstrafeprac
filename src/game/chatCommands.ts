@@ -16,7 +16,7 @@ export type PracticeWeapon = (typeof weaponCommands)[keyof typeof weaponCommands
 export type PracticeCommand =
   | { type: "weapon"; weaponName: PracticeWeapon }
   | { type: "lane"; lane: "open" | "peek" }
-  | { type: "mode"; mode: PracticeMode }
+  | { type: "mode"; mode: PracticeMode; openStrafe?: boolean }
   | { type: "reset" }
   | { type: "hud" }
   | { type: "speed-pause" }
@@ -36,9 +36,11 @@ export function parseChatCommand(text: string): PracticeCommand | undefined {
   switch (command) {
     case "!lane": return { type: "lane", lane: "open" };
     case "!peek": return { type: "lane", lane: "peek" };
-    case "!mode static": return { type: "mode", mode: "STATIC" };
+    case "!mode open": return { type: "mode", mode: "OPEN" };
+    case "!mode static": return { type: "mode", mode: "OPEN", openStrafe: false };
     case "!mode peek": return { type: "mode", mode: "PEEK_CORNER" };
-    case "!mode move": return { type: "mode", mode: "MOVING_TARGET" };
+    case "!mode move": return { type: "mode", mode: "OPEN", openStrafe: true };
+    case "!mode analysis": return { type: "mode", mode: "ANALYSIS" };
     case "!reset": return { type: "reset" };
     case "!hud": return { type: "hud" };
     case "!speedpause": return { type: "speed-pause" };

@@ -29,6 +29,9 @@ import {
 } from "./core/practiceHistory";
 import { analyzeShot, isSuccessfulShot, type ShotResult } from "./core/shotAnalyzer";
 import { StatsManager, type StatsSnapshot } from "./core/statsManager";
+import {
+  analyzeStop, STOP_ANALYSIS_POST_TICKS, STOP_ANALYSIS_PRE_TICKS, type StopAnalysis, type StopSample,
+} from "./core/stopAnalysis";
 import { StrafeTracker, TICK_MS, type ShotTransition, type StrafeTrackerSnapshot } from "./core/strafeTracker";
 import { BotManager, STATIC_BOT_COUNTS, type PracticeMode, type StaticBotCount } from "./game/botManager";
 import { givePracticeWeapon, parseChatCommand, type PracticeCommand } from "./game/chatCommands";
@@ -52,12 +55,26 @@ interface PlayerState {
   graphTextSize: GraphTextSize;
   historyLimit: number;
   history: PracticeHistory;
+  analysis: AnalysisCapture;
   latest: ShotFeedback | null;
   notice: string;
   pawn: CSPlayerPawn | null;
   exposed: boolean;
   exposedSinceMs: number | null;
   dirty: boolean;
+}
+
+interface AnalysisShot {
+  tick: number;
+  speed: number;
+  threshold: number;
+}
+
+interface AnalysisCapture {
+  samples: StopSample[];
+  shot: AnalysisShot | null;
+  result: StopAnalysis | null;
+  trace: SpeedTrace | null;
 }
 
 interface PlayerMemory {
@@ -82,8 +99,9 @@ interface PlayerMemory {
 
 interface ReloadMemory {
   version: 1;
-  mode: PracticeMode;
+  mode: PracticeMode | "STATIC" | "MOVING_TARGET";
   staticBotCount?: StaticBotCount;
+  openStrafe?: boolean;
   peek?: { distance: PeekDistance; gap: PeekGap; botCount: StaticBotCount; strafe: boolean };
   players: [number, PlayerMemory][];
   graphOwnerSlot?: number | null;
@@ -105,6 +123,7 @@ interface TargetHit {
   weapon: CSWeaponBase;
   timeMs: number;
   headshot: boolean;
+  analysisReady: boolean;
 }
 
 interface RecordedFire {
@@ -119,10 +138,10 @@ type PeekSetting =
   | { type: "strafe"; value: boolean };
 
 const modesByButton: ReadonlyMap<string, PracticeMode> = new Map([
-  ["ModeStatic", "STATIC"], ["ModePeek", "PEEK_CORNER"], ["ModeMoving", "MOVING_TARGET"],
+  ["ModeOpen", "OPEN"], ["ModePeek", "PEEK_CORNER"], ["ModeAnalysis", "ANALYSIS"],
 ]);
-const staticBotCountByButton: ReadonlyMap<string, StaticBotCount> = new Map(
-  STATIC_BOT_COUNTS.map((count) => [`StaticBotCount${count}`, count]),
+const openBotCountByButton: ReadonlyMap<string, StaticBotCount> = new Map(
+  STATIC_BOT_COUNTS.map((count) => [`OpenBotCount${count}`, count]),
 );
 const peekSettingsByButton: ReadonlyMap<string, PeekSetting> = new Map<string, PeekSetting>([
   ...PEEK_DISTANCES.map((value) => [`PeekDistance_${value}`, { type: "distance", value }] as const),
@@ -154,6 +173,10 @@ let sampledTick = -1;
 let lastWallSpeedTick: number | undefined;
 let graphOwnerSlot: number | undefined;
 
+function newAnalysisCapture(): AnalysisCapture {
+  return { samples: [], shot: null, result: null, trace: null };
+}
+
 function newState(memory?: PlayerMemory): PlayerState {
   const historyLimit = memory?.historyLimit ?? DEFAULT_HISTORY_LIMIT;
   const speedRefreshTicks = memory?.speedRefreshTicks ?? DEFAULT_SPEED_REFRESH_TICKS;
@@ -172,6 +195,7 @@ function newState(memory?: PlayerMemory): PlayerState {
     graphTextSize: GRAPH_TEXT_SIZE_OPTIONS.find((size) => size === memory?.graphTextSize) ?? "Default",
     historyLimit: isHistoryLimit(historyLimit) ? historyLimit : DEFAULT_HISTORY_LIMIT,
     history: new PracticeHistory(memory?.history),
+    analysis: newAnalysisCapture(),
     latest: memory?.latest ?? null,
     notice: memory?.notice ?? "",
     pawn: null,
@@ -209,11 +233,13 @@ function resetTracking(state: PlayerState, pawn: CSPlayerPawn | null): void {
   state.tracker = new StrafeTracker();
   state.history.resetSpeed();
   state.lastSpeedHudTick = undefined;
+  state.analysis = newAnalysisCapture();
   clearExposure(state);
 }
 
 function renderPlayer(slot: number, state: PlayerState): void {
   hud.renderSession(slot, bots, peekLane, state, state.stats.summary(), state.latest, state.notice);
+  renderAnalysis(slot, state);
   hud.renderHistogramOverlay(slot, state);
   refreshSpeedHud(slot, state, sampledTick, true);
   state.dirty = false;
@@ -230,11 +256,13 @@ function speedRefreshDue(lastTick: number | undefined, tick: number, interval: S
 }
 
 function refreshSpeedHud(slot: number, state: PlayerState, tick: number, force = false): void {
-  if (!state.speedGraphEnabled) return;
-  if (!force && (state.frozenSpeedTrace !== undefined || !speedRefreshDue(state.lastSpeedHudTick, tick, state.speedRefreshTicks))) {
+  const capture = bots.mode === "ANALYSIS" ? state.analysis.trace : null;
+  if (!state.speedGraphEnabled && !capture) return;
+  if (!force && (capture || state.frozenSpeedTrace !== undefined ||
+    !speedRefreshDue(state.lastSpeedHudTick, tick, state.speedRefreshTicks))) {
     return;
   }
-  hud.renderSpeedGraphOverlay(slot, displayedSpeedTrace(state, HUD_SPEED_WINDOW_TICKS));
+  hud.renderSpeedGraphOverlay(slot, capture ?? displayedSpeedTrace(state, HUD_SPEED_WINDOW_TICKS));
   state.lastSpeedHudTick = tick;
 }
 
@@ -254,6 +282,27 @@ function publishSpeedGraph(state: PlayerState | undefined): void {
   lastWallSpeedTick = sampledTick;
 }
 
+function renderAnalysis(slot: number, state: PlayerState): void {
+  const status = bots.mode === "ANALYSIS"
+    ? (state.analysis.shot ? "Capturing shot…" : bots.analysisStatus)
+    : null;
+  hud.renderAnalysis(slot, status, state.analysis.result);
+}
+
+function sampleAnalysis(state: PlayerState, sample: StopSample): void {
+  const { samples, shot } = state.analysis;
+  samples.push(sample);
+  const oldestAllowed = sample.tick - STOP_ANALYSIS_PRE_TICKS - STOP_ANALYSIS_POST_TICKS;
+  while (samples[0] && samples[0].tick < oldestAllowed) samples.shift();
+  if (!shot || sample.tick < shot.tick + STOP_ANALYSIS_POST_TICKS) return;
+
+  state.analysis.result = analyzeStop(samples, shot);
+  const trace = state.history.speedTrace(HUD_SPEED_WINDOW_TICKS);
+  state.analysis.trace = trace && { ...trace, threshold: shot.threshold };
+  state.analysis.shot = null;
+  state.dirty = true;
+}
+
 function samplePlayers(tick: number, timeMs: number): boolean {
   let graphsChanged = false;
   let firstActiveSlot: number | undefined;
@@ -269,6 +318,7 @@ function samplePlayers(tick: number, timeMs: number): boolean {
     }
     if (!pawn) {
       if (state.dirty) renderPlayer(slot, state);
+      else if (bots.mode === "ANALYSIS") renderAnalysis(slot, state);
       hud.renderLive(slot, false, false, 0, undefined);
       continue;
     }
@@ -281,6 +331,10 @@ function samplePlayers(tick: number, timeMs: number): boolean {
     const weapon = pawn.GetActiveWeapon();
     const threshold = weapon?.IsValid() ? getAccuracyThreshold(weapon.GetData().GetName(), pawn.IsScoped()) : undefined;
     state.history.recordSample(tick, speed2D, threshold);
+    if (bots.mode === "ANALYSIS") {
+      const grounded = pawn.GetGroundEntity() !== undefined && pawn.GetMoveType() !== CSMoveType.LADDER;
+      sampleAnalysis(state, { tick, x, y, left, right, grounded });
+    }
     const attempt = state.tracker.update({ left, right, speed2D, timeMs });
     if (attempt?.counterPressTime != null) {
       state.history.recordAttempt(attempt.deltaTicks, tickOf(attempt.counterPressTime), tick);
@@ -289,6 +343,7 @@ function samplePlayers(tick: number, timeMs: number): boolean {
       hud.renderHistogramOverlay(slot, state);
     }
     if (state.dirty) renderPlayer(slot, state);
+    else if (bots.mode === "ANALYSIS") renderAnalysis(slot, state);
     hud.renderLive(slot, left, right, speed2D, threshold);
 
     const visible = bots.mode === "PEEK_CORNER" && bots.isExposed(pawn);
@@ -359,14 +414,19 @@ function flushTick(): void {
     if (!countedHits.has(fire)) {
       countedHits.add(fire);
       state.stats.recordCounterStrafeHit(fire.shot, transition);
+      if (hit.analysisReady && fire.tracker === state.tracker && bots.finishAnalysisTrial(hit.target)) {
+        state.analysis.shot = { tick: tickOf(fire.timeMs), speed: fire.shot.speed2D, threshold: fire.shot.threshold };
+        state.analysis.result = null;
+        state.analysis.trace = null;
+      }
     }
     if (!hit.headshot) continue;
     fired.delete(hit.weapon);
     if (isSuccessfulShot(fire.shot.grade)) {
       state.stats.recordValidHit();
       state.notice = "Valid headshot";
-      bots.rewardHeadshot(hit.target);
-    } else if (fire.shot.grade === "FAIL_MOVING") {
+      if (bots.mode !== "ANALYSIS") bots.rewardHeadshot(hit.target);
+    } else if (fire.shot.grade === "FAIL_MOVING" && bots.mode !== "ANALYSIS") {
       state.notice = "Moving Lucky Shot - 무효";
       Console.Log(`[Counter-Strafe] ${state.notice}`);
     }
@@ -421,13 +481,14 @@ function setMode(controller: CSPlayerController, mode: PracticeMode): void {
   bots.setMode(mode);
   for (const state of players.values()) {
     clearExposure(state);
+    state.analysis = newAnalysisCapture();
     state.dirty = true;
   }
   const slot = controller.GetPlayerSlot();
   const state = stateFor(slot);
   state.details = false;
   const pawn = livingPawn(controller);
-  const lane = mode === "PEEK_CORNER" ? "peek" : "open";
+  const lane = mode === "PEEK_CORNER" ? "peek" : mode === "ANALYSIS" ? "analysis" : "open";
   const teleported = pawn && bots.teleportPlayer(pawn, lane);
   if (teleported) {
     resetTracking(state, pawn);
@@ -456,6 +517,7 @@ function applyCommand(controller: CSPlayerController, command: PracticeCommand):
   const state = stateFor(slot);
   switch (command.type) {
     case "mode":
+      if (command.openStrafe !== undefined) bots.setOpenStrafeEnabled(command.openStrafe);
       setMode(controller, command.mode);
       return;
     case "weapon": {
@@ -489,6 +551,13 @@ function applyCommand(controller: CSPlayerController, command: PracticeCommand):
       state.details = !state.details;
       break;
     case "speed-pause":
+      if (bots.mode === "ANALYSIS" && state.analysis.trace) {
+        state.analysis.trace = null;
+        state.frozenSpeedTrace = undefined;
+        state.notice = "Speed graph resumed";
+        if (graphOwnerSlot === slot) publishSpeedGraph(state);
+        break;
+      }
       state.frozenSpeedTrace = state.frozenSpeedTrace === undefined
         ? state.history.speedTrace(HUD_SPEED_WINDOW_TICKS) : undefined;
       state.notice = state.frozenSpeedTrace === undefined ? "Speed graph resumed" : "Speed graph paused";
@@ -585,6 +654,7 @@ Instance.OnPlayerDamage(({ player, attacker, hitGroup, weapon }) => {
   pendingHits.push({
     target: player, attacker: owner, weapon, timeMs: Instance.GetGameTime() * 1000,
     headshot: hitGroup === CSHitGroup.HEAD,
+    analysisReady: bots.isAnalysisTargetReady(player),
   });
   queueTick();
 });
@@ -619,15 +689,19 @@ Instance.OnCustomHudClicked(({ player, layout, buttonId }) => {
   const state = players.get(slot);
   if (!state?.details) return;
   const mode = modesByButton.get(buttonId);
-  const staticBotCount = staticBotCountByButton.get(buttonId);
+  const openBotCount = openBotCountByButton.get(buttonId);
   const peekSetting = peekSettingsByButton.get(buttonId);
   const historyLimit = historyLimitsByButton.get(buttonId);
   const histogramFilter = histogramFiltersByButton.get(buttonId);
   const speedRefreshTicks = speedRefreshByButton.get(buttonId);
   const graphTextSize = graphTextSizeByButton.get(buttonId);
   if (mode) setMode(player, mode);
-  else if (staticBotCount !== undefined && bots.mode === "STATIC") {
-    bots.setStaticBotCount(staticBotCount);
+  else if (openBotCount !== undefined && bots.mode === "OPEN") {
+    bots.setStaticBotCount(openBotCount);
+    for (const playerState of players.values()) playerState.dirty = true;
+    renderPlayer(slot, state);
+  } else if (buttonId === "ToggleOpenStrafe" && bots.mode === "OPEN") {
+    bots.setOpenStrafeEnabled(!bots.openStrafeEnabled);
     for (const playerState of players.values()) playerState.dirty = true;
     renderPlayer(slot, state);
   } else if (buttonId === "TogglePeekSettings" && bots.mode === "PEEK_CORNER") {
@@ -666,6 +740,7 @@ Instance.OnScriptReload<ReloadMemory>({
       version: 1,
       mode: bots.mode,
       staticBotCount: bots.staticBotCount,
+      openStrafe: bots.openStrafeEnabled,
       peek: {
         distance: peekLane.distance, gap: peekLane.gap,
         botCount: bots.peekBotCount, strafe: bots.peekStrafeEnabled,
@@ -688,6 +763,7 @@ Instance.OnScriptReload<ReloadMemory>({
     if (memory?.version === 1) {
       const count = STATIC_BOT_COUNTS.find((option) => option === memory.staticBotCount);
       if (count !== undefined) bots.setStaticBotCount(count);
+      bots.setOpenStrafeEnabled(memory.openStrafe ?? (memory.mode === "MOVING_TARGET"));
       const peek = memory.peek;
       if (peek) {
         const distance = PEEK_DISTANCES.find((option) => option === peek.distance);
@@ -698,7 +774,7 @@ Instance.OnScriptReload<ReloadMemory>({
         if (peekCount !== undefined) bots.setPeekBotCount(peekCount);
         bots.setPeekStrafeEnabled(peek.strafe === true);
       }
-      bots.setMode(memory.mode);
+      bots.setMode(memory.mode === "STATIC" || memory.mode === "MOVING_TARGET" ? "OPEN" : memory.mode);
     }
     resetRound();
     players.clear();

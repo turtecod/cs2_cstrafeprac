@@ -1,6 +1,7 @@
 import { Instance, type CSPlayerPawn, type Entity } from "cs_script/point_script";
 
 type Position = ReturnType<Entity["GetAbsOrigin"]>;
+type LateralAxis = Pick<Position, "x" | "y">;
 type StrafeDirection = -1 | 1;
 
 export interface PeekBoundary {
@@ -9,7 +10,7 @@ export interface PeekBoundary {
   forwardY: number;
 }
 
-export interface PeekMotion {
+export interface LateralMotion {
   goal: number | null;
   speed: number;
   resumeAt: number;
@@ -37,7 +38,7 @@ export function isPeekBotSpot(boundary: PeekBoundary, position: Position): boole
   return Number.isFinite(distance) && distance >= minimumDepth - 0.000001;
 }
 
-export function startPeekMotion(time: number): PeekMotion {
+export function startLateralMotion(time: number): LateralMotion {
   return { goal: null, speed: 0, resumeAt: time + Math.random() * 0.3, lastUpdate: time, nextDirection: null };
 }
 
@@ -45,33 +46,51 @@ export function advancePeekMotion(
   pawn: CSPlayerPawn,
   home: Position,
   boundary: PeekBoundary,
-  motion: PeekMotion,
+  motion: LateralMotion,
   time: number,
+): void {
+  advanceLateralMotion(pawn, home, { x: -boundary.forwardY, y: boundary.forwardX }, motion, time, boundary);
+}
+
+export function advanceLateralMotion(
+  pawn: CSPlayerPawn,
+  home: Position,
+  axis: LateralAxis,
+  motion: LateralMotion,
+  time: number,
+  boundary?: PeekBoundary,
 ): void {
   const elapsed = Math.min(1 / 16, time - motion.lastUpdate);
   motion.lastUpdate = time;
   if (elapsed <= 0 || time < motion.resumeAt) return;
 
   const start = pawn.GetAbsOrigin();
-  if (!isPeekBotSpot(boundary, start)) return;
-  const tangentX = -boundary.forwardY;
-  const tangentY = boundary.forwardX;
-  const offset = (start.x - home.x) * tangentX + (start.y - home.y) * tangentY;
-  if (Math.abs(offset) > strafeRadius + 0.000001) return;
+  if (boundary && !isPeekBotSpot(boundary, start)) return;
+  const dx = start.x - home.x;
+  const dy = start.y - home.y;
+  const offset = dx * axis.x + dy * axis.y;
+  // OPEN's facing and sideways direction change as the trainee moves.
+  const across = dx * axis.y - dy * axis.x;
+  const extent = boundary ? strafeRadius : Math.sqrt(Math.max(0, strafeRadius ** 2 - across ** 2));
+  if (Math.abs(offset) > extent + 0.000001) return;
 
   if (motion.goal === null) {
     const direction = motion.nextDirection ?? (Math.random() < 0.5 ? -1 : 1);
     const distance = 14 + Math.random() * 24;
-    const goal = clampOffset(offset + direction * distance);
-    motion.goal = Math.abs(goal - offset) >= 8 ? goal : clampOffset(offset - direction * distance);
+    const goal = clampOffset(offset + direction * distance, extent);
+    motion.goal = Math.abs(goal - offset) >= 8 ? goal : clampOffset(offset - direction * distance, extent);
     motion.speed = 65 + Math.random() * 45;
   }
 
-  const remainder = motion.goal - offset;
+  const remainder = clampOffset(motion.goal, extent) - offset;
+  if (Math.abs(remainder) < 0.000001) {
+    finishLeg(motion, time, null);
+    return;
+  }
   const distanceThisTick = Math.min(Math.abs(remainder), motion.speed * elapsed);
-  const nextOffset = clampOffset(offset + Math.sign(remainder) * distanceThisTick);
+  const nextOffset = clampOffset(offset + Math.sign(remainder) * distanceThisTick, extent);
   const step = nextOffset - offset;
-  const end = { x: start.x + tangentX * step, y: start.y + tangentY * step, z: start.z };
+  const end = { x: start.x + axis.x * step, y: start.y + axis.y * step, z: start.z };
   const trace = Instance.TracePlayer({ player: pawn, start, end });
   if (trace.didHit || trace.startedInSolid) {
     finishLeg(motion, time, remainder < 0 ? 1 : -1);
@@ -81,11 +100,11 @@ export function advancePeekMotion(
   if (distanceThisTick === Math.abs(remainder)) finishLeg(motion, time, null);
 }
 
-function clampOffset(offset: number): number {
-  return Math.max(-strafeRadius, Math.min(strafeRadius, offset));
+function clampOffset(offset: number, extent: number): number {
+  return Math.max(-extent, Math.min(extent, offset));
 }
 
-function finishLeg(motion: PeekMotion, time: number, nextDirection: StrafeDirection | null): void {
+function finishLeg(motion: LateralMotion, time: number, nextDirection: StrafeDirection | null): void {
   motion.goal = null;
   motion.resumeAt = time + 0.1 + Math.random() * 0.25;
   motion.nextDirection = nextDirection;
