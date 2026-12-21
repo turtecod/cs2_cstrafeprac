@@ -96,6 +96,7 @@ export const Console = {
   },
 };
 export const CSDamageFlags = { PREVENT_DEATH: 1 };
+export const CSInputs = { LEFT: 1 << 2, RIGHT: 1 << 3 };
 
 async function newManager(): Promise<BotManager> {
   const hooks = registerHooks({

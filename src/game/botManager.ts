@@ -6,39 +6,43 @@ import {
   type CSPlayerPawn,
   type Entity,
 } from "cs_script/point_script";
+import { AnalysisTrial, makeAnalysisRoute, type AnalysisRoute } from "./analysisTrial";
 import {
+  advanceLateralMotion,
   advancePeekMotion,
   isPeekBotSpot,
   makePeekBoundary,
-  startPeekMotion,
+  startLateralMotion,
   type PeekBoundary,
-  type PeekMotion,
-} from "./peekMovement";
+  type LateralMotion,
+} from "./lateralMovement";
 
-export type PracticeMode = "STATIC" | "PEEK_CORNER" | "MOVING_TARGET";
+export type PracticeMode = "OPEN" | "PEEK_CORNER" | "ANALYSIS";
 export const STATIC_BOT_COUNTS = [1, 5, 10, 20] as const;
 export type StaticBotCount = (typeof STATIC_BOT_COUNTS)[number];
 
-type Lane = "open" | "peek";
+type Lane = "open" | "peek" | "analysis";
 type Position = ReturnType<Entity["GetAbsOrigin"]>;
 type Marker = { position: Position; angles: ReturnType<Entity["GetAbsAngles"]> };
-type MovingRoute = { start: Marker; end: Marker; duration: number };
-type GroupedTarget = { marker: Marker; active: boolean; motion?: PeekMotion };
+type GroupedTarget = { marker: Marker; active: boolean; motion?: LateralMotion };
+type TraineeView = { team: number; eye: Position };
 
 const zeroVelocity: Position = { x: 0, y: 0, z: 0 };
-const movingSpeed = 115;
 const botLookupInterval = 0.5;
-const laneMarkers = { open: "spawn_lane_open", peek: "spawn_lane_peek" } as const;
+const laneMarkers: Record<Lane, string> = {
+  open: "spawn_lane_open",
+  peek: "spawn_lane_peek",
+  analysis: "spawn_lane_analysis",
+};
 const legacyStaticMarkers = ["bot_spot_1", "bot_spot_2", "bot_spot_3"];
 const groupedStaticMarker = "bot_static_spot";
 const peekMarker = "bot_spot_4";
 const groupedPeekMarker = "bot_peek_spot";
 const peekBoundaryMarker = "peek_bot_boundary";
-const movingMarkers = ["bot_spot_5", "bot_spot_6"] as const;
-const modeMarkers: Record<PracticeMode, readonly string[]> = {
-  STATIC: [laneMarkers.open],
-  PEEK_CORNER: [laneMarkers.peek],
-  MOVING_TARGET: [laneMarkers.open, ...movingMarkers],
+const modeLanes: Record<PracticeMode, Lane> = {
+  OPEN: "open",
+  PEEK_CORNER: "peek",
+  ANALYSIS: "analysis",
 };
 
 function placePlayer(pawn: CSPlayerPawn, marker: Marker): void {
@@ -52,9 +56,10 @@ function isBotPawn(pawn: CSPlayerPawn | undefined): pawn is CSPlayerPawn {
 
 /** The server has one shared course and roster of targets. Player stats live elsewhere. */
 export class BotManager {
-  private currentMode: PracticeMode = "STATIC";
+  private currentMode: PracticeMode = "OPEN";
   private requestedStaticCount: StaticBotCount = 1;
   private requestedPeekCount: StaticBotCount = 1;
+  private strafeOpen = false;
   private strafePeek = false;
   private readonly warned = new Set<string>();
   private readonly missingMarkers = new Set<string>();
@@ -67,11 +72,12 @@ export class BotManager {
   private peekSpot: Marker | undefined;
   private peekBoundary: PeekBoundary | undefined;
   private peekLayoutIssue = "";
-  private movingRoute: MovingRoute | undefined;
+  private analysisTrial: AnalysisTrial | undefined;
+  private analysisLayoutIssue = "";
+  private trainees: CSPlayerPawn[] = [];
   private target: CSPlayerPawn | undefined;
   private spotIndex = 0;
-  private movingStart: number | undefined;
-  private reverseRoute = false;
+  private openMotion: LateralMotion | undefined;
   private nextBotLookup = 0;
 
   get mode(): PracticeMode {
@@ -86,30 +92,38 @@ export class BotManager {
     return this.requestedPeekCount;
   }
 
+  get openStrafeEnabled(): boolean {
+    return this.strafeOpen;
+  }
+
   get peekStrafeEnabled(): boolean {
     return this.strafePeek;
   }
 
+  get analysisStatus(): string {
+    return this.currentMode === "ANALYSIS" ? this.analysisTrial?.status ?? "" : "";
+  }
+
   private get groupedSpots(): readonly Marker[] {
-    if (this.currentMode === "STATIC") return this.groupedStaticSpots;
+    if (this.currentMode === "OPEN") return this.groupedStaticSpots;
     if (this.currentMode === "PEEK_CORNER") return this.groupedPeekSpots;
     return [];
   }
 
   private get effectiveBotCount(): number {
-    if (this.currentMode === "MOVING_TARGET") return 1;
+    if (this.currentMode === "ANALYSIS") return this.analysisTrial ? 1 : 0;
     if (this.currentMode === "PEEK_CORNER" && this.peekLayoutIssue) return 0;
-    const requested = this.currentMode === "STATIC" ? this.requestedStaticCount : this.requestedPeekCount;
+    const requested = this.currentMode === "OPEN" ? this.requestedStaticCount : this.requestedPeekCount;
     return Math.min(requested, this.groupedSpots.length || 1);
   }
 
   get modeIssue(): string {
-    const missing = modeMarkers[this.currentMode].find((name) => this.missingMarkers.has(name));
-    if (missing) return `Missing ${missing}`;
-    if (this.currentMode === "STATIC") {
+    const laneMarker = laneMarkers[modeLanes[this.currentMode]];
+    if (this.missingMarkers.has(laneMarker)) return `Missing ${laneMarker}`;
+    if (this.currentMode === "OPEN") {
       const effective = this.effectiveBotCount;
       if (effective < this.requestedStaticCount) {
-        return `STATIC limited to ${effective}/${this.requestedStaticCount} (add ${groupedStaticMarker} markers)`;
+        return `OPEN limited to ${effective}/${this.requestedStaticCount} (add ${groupedStaticMarker} markers)`;
       }
       const missingLegacy = legacyStaticMarkers.find((name) => this.missingMarkers.has(name));
       if (missingLegacy) return `Missing ${missingLegacy}`;
@@ -125,10 +139,7 @@ export class BotManager {
         return `PEEK strafe needs ${groupedPeekMarker} and ${peekBoundaryMarker}`;
       }
     }
-    if (this.currentMode === "MOVING_TARGET" && !this.movingRoute) {
-      return "bot_spot_5 / bot_spot_6 need distinct, level endpoints";
-    }
-    return "";
+    return this.currentMode === "ANALYSIS" ? this.analysisLayoutIssue : "";
   }
 
   setMode(mode: PracticeMode): void {
@@ -141,7 +152,7 @@ export class BotManager {
 
   setStaticBotCount(count: StaticBotCount): void {
     this.requestedStaticCount = count;
-    if (!this.markersLoaded || this.currentMode !== "STATIC") return;
+    if (!this.markersLoaded || this.currentMode !== "OPEN") return;
     this.applyBotQuota();
     this.reconcileTargets();
   }
@@ -153,9 +164,17 @@ export class BotManager {
     this.reconcileTargets();
   }
 
+  setOpenStrafeEnabled(enabled: boolean): void {
+    this.strafeOpen = enabled;
+    if (!enabled && this.currentMode === "OPEN") {
+      this.openMotion = undefined;
+      for (const target of this.groupedTargets.values()) delete target.motion;
+    }
+  }
+
   setPeekStrafeEnabled(enabled: boolean): void {
     this.strafePeek = enabled;
-    if (!enabled) {
+    if (!enabled && this.currentMode === "PEEK_CORNER") {
       for (const target of this.groupedTargets.values()) delete target.motion;
     }
   }
@@ -163,7 +182,7 @@ export class BotManager {
   resetRound(): void {
     this.lanes.clear();
     this.missingMarkers.clear();
-    for (const lane of ["open", "peek"] as const) {
+    for (const lane of ["open", "peek", "analysis"] as const) {
       const marker = this.readMarker(laneMarkers[lane]);
       if (marker) this.lanes.set(lane, marker);
     }
@@ -176,20 +195,7 @@ export class BotManager {
       }
     }
     this.readPeekLayout();
-    const start = this.readMarker(movingMarkers[0]);
-    const end = this.readMarker(movingMarkers[1]);
-    this.movingRoute = undefined;
-    if (start && end) {
-      const distance = Math.hypot(
-        end.position.x - start.position.x,
-        end.position.y - start.position.y,
-      );
-      if (distance > 0 && Math.abs(end.position.z - start.position.z) <= 1) {
-        this.movingRoute = { start, end, duration: distance / movingSpeed };
-      } else {
-        this.warn("bot_spot_5 and bot_spot_6 must be distinct, level endpoints for moving targets");
-      }
-    }
+    this.readAnalysisLayout();
     this.markersLoaded = true;
     this.resetTargets();
   }
@@ -200,25 +206,18 @@ export class BotManager {
       this.nextBotLookup = gameTimeSeconds + botLookupInterval;
       this.reconcileTargets();
     }
-    if (this.currentMode === "PEEK_CORNER") this.updatePeekMotion(gameTimeSeconds);
-
-    const route = this.movingRoute;
-    if (this.currentMode !== "MOVING_TARGET" || !route || !this.targetIsAvailable(this.target)) return;
-    this.movingStart ??= gameTimeSeconds;
-    const elapsed = Math.max(0, gameTimeSeconds - this.movingStart);
-    const phase = (elapsed / route.duration) % 2;
-    const progress = phase <= 1 ? phase : 2 - phase;
-    const fraction = this.reverseRoute ? 1 - progress : progress;
-    const start = route.start.position;
-    const end = route.end.position;
-    this.target.Move({
-      position: {
-        x: start.x + (end.x - start.x) * fraction,
-        y: start.y + (end.y - start.y) * fraction,
-        z: start.z + (end.z - start.z) * fraction,
-      },
-      velocity: zeroVelocity,
-    });
+    switch (this.currentMode) {
+      case "OPEN": this.updateOpenMotion(gameTimeSeconds); break;
+      case "PEEK_CORNER": this.updatePeekMotion(gameTimeSeconds); break;
+      case "ANALYSIS":
+        if (this.targetIsAvailable(this.target)) {
+          this.analysisTrial?.update(this.target, this.trainees, gameTimeSeconds);
+        } else {
+          this.target = undefined;
+          this.analysisTrial?.clear();
+        }
+        break;
+    }
   }
 
   teleportPlayer(pawn: CSPlayerPawn, lane: Lane): boolean {
@@ -229,6 +228,19 @@ export class BotManager {
   }
 
   onPlayerReset(pawn: CSPlayerPawn): void {
+    if (this.currentMode === "ANALYSIS") {
+      if (pawn === this.target) {
+        this.target = undefined;
+        this.analysisTrial?.clear();
+      }
+      this.nextBotLookup = 0;
+      return;
+    }
+    if (this.currentMode === "OPEN" && this.target === pawn) {
+      this.target = undefined;
+      this.nextBotLookup = 0;
+      return;
+    }
     if (this.groupedSpots.length === 0 || !isBotPawn(pawn)) return;
     this.groupedTargets.delete(pawn);
     this.nextBotLookup = 0;
@@ -252,6 +264,15 @@ export class BotManager {
       this.targetIsAvailable(pawn);
   }
 
+  isAnalysisTargetReady(pawn: CSPlayerPawn): boolean {
+    return this.currentMode === "ANALYSIS" && this.target === pawn &&
+      this.targetIsAvailable(pawn) && this.analysisTrial?.ready === true;
+  }
+
+  finishAnalysisTrial(pawn: CSPlayerPawn): boolean {
+    return this.isAnalysisTargetReady(pawn) && this.analysisTrial?.finish(Instance.GetGameTime()) === true;
+  }
+
   protectTarget(event: { player: CSPlayerPawn; damageFlags: CSDamageFlags }): { damageFlags: CSDamageFlags } | void {
     const pawn = event.player;
     if (!this.isManagedTarget(pawn)) return;
@@ -264,14 +285,13 @@ export class BotManager {
 
   rewardHeadshot(pawn: CSPlayerPawn): void {
     if (!this.isManagedTarget(pawn)) return;
+    if (this.currentMode === "ANALYSIS") return;
     if (this.groupedTargets.has(pawn)) {
-      if (this.currentMode === "STATIC") this.placeGroupedTarget(pawn);
+      if (this.currentMode === "OPEN") this.placeGroupedTarget(pawn);
       else pawn.SetHealth(100);
       return;
     }
-    if (this.currentMode === "MOVING_TARGET" && this.movingRoute) {
-      this.reverseRoute = !this.reverseRoute;
-    } else if (this.legacyStaticSpots.length > 0) {
+    if (this.legacyStaticSpots.length > 0) {
       this.spotIndex = (this.spotIndex + 1) % this.legacyStaticSpots.length;
     }
     this.placeTarget();
@@ -330,12 +350,92 @@ export class BotManager {
     if (this.peekLayoutIssue) this.warn(this.peekLayoutIssue);
   }
 
+  private readAnalysisLayout(): void {
+    this.analysisTrial = undefined;
+    this.analysisLayoutIssue = "";
+    if (!this.lanes.has("analysis")) return;
+    const left = this.readAnalysisRoute("left");
+    const right = this.readAnalysisRoute("right");
+    if (left && right) this.analysisTrial = new AnalysisTrial(left, right);
+  }
+
+  private readAnalysisRoute(side: "left" | "right"): AnalysisRoute | undefined {
+    const hideName = `bot_analysis_${side}_hide`;
+    const stopName = `bot_analysis_${side}_stop`;
+    const hide = this.readMarker(hideName);
+    const stop = this.readMarker(stopName);
+    if (!hide || !stop) {
+      this.analysisLayoutIssue ||= `Missing ${hide ? stopName : hideName}`;
+      return undefined;
+    }
+    const route = makeAnalysisRoute(hide, stop);
+    if (!route) {
+      const issue = `${hideName} / ${stopName} need distinct, level endpoints`;
+      this.analysisLayoutIssue ||= issue;
+      this.warn(issue);
+    }
+    return route;
+  }
+
+  private updateOpenMotion(time: number): void {
+    if (!this.strafeOpen) return;
+    const views: TraineeView[] = [];
+    for (const trainee of this.trainees) {
+      if (trainee.IsValid() && trainee.IsAlive()) {
+        views.push({ team: trainee.GetTeamNumber(), eye: trainee.GetEyePosition() });
+      }
+    }
+    if (views.length === 0) return;
+    for (const [pawn, target] of this.groupedTargets) {
+      if (!target.active || !this.targetIsAvailable(pawn)) continue;
+      target.motion ??= startLateralMotion(time);
+      this.strafeTowardTrainee(pawn, target.marker, target.motion, views, time);
+    }
+    const legacy = this.legacyStaticSpots[this.spotIndex];
+    if (legacy && this.targetIsAvailable(this.target)) {
+      this.openMotion ??= startLateralMotion(time);
+      this.strafeTowardTrainee(this.target, legacy, this.openMotion, views, time);
+    }
+  }
+
+  private strafeTowardTrainee(
+    pawn: CSPlayerPawn,
+    home: Marker,
+    motion: LateralMotion,
+    views: readonly TraineeView[],
+    time: number,
+  ): void {
+    const eye = pawn.GetEyePosition();
+    const team = pawn.GetTeamNumber();
+    let nearest: Position | undefined;
+    let bestDistance = Infinity;
+    for (const view of views) {
+      if (view.team === team) continue;
+      const distance = (view.eye.x - eye.x) ** 2 + (view.eye.y - eye.y) ** 2 + (view.eye.z - eye.z) ** 2;
+      if (distance < bestDistance) {
+        nearest = view.eye;
+        bestDistance = distance;
+      }
+    }
+    if (!nearest) return;
+    const dx = nearest.x - eye.x;
+    const dy = nearest.y - eye.y;
+    const horizontal = Math.hypot(dx, dy);
+    if (horizontal === 0) return;
+    pawn.SetEyeAngles({
+      pitch: -Math.atan2(nearest.z - eye.z, horizontal) * 180 / Math.PI,
+      yaw: Math.atan2(dy, dx) * 180 / Math.PI,
+      roll: 0,
+    });
+    advanceLateralMotion(pawn, home.position, { x: -dy / horizontal, y: dx / horizontal }, motion, time);
+  }
+
   private updatePeekMotion(time: number): void {
     const boundary = this.peekBoundary;
     if (!this.strafePeek || !boundary) return;
     for (const [pawn, target] of this.groupedTargets) {
       if (!target.active || !this.targetIsAvailable(pawn)) continue;
-      target.motion ??= startPeekMotion(time);
+      target.motion ??= startLateralMotion(time);
       advancePeekMotion(pawn, target.marker.position, boundary, target.motion, time);
     }
   }
@@ -350,8 +450,8 @@ export class BotManager {
     this.target = undefined;
     this.groupedTargets.clear();
     this.spotIndex = 0;
-    this.movingStart = undefined;
-    this.reverseRoute = false;
+    this.openMotion = undefined;
+    this.analysisTrial?.clear();
     this.nextBotLookup = 0;
     this.applyBotQuota();
   }
@@ -361,7 +461,7 @@ export class BotManager {
   }
 
   private reconcileTargets(): void {
-    if (this.currentMode === "PEEK_CORNER" && this.peekLayoutIssue) return;
+    if (this.effectiveBotCount === 0) return;
     const available = this.findTargets();
     if (this.groupedSpots.length > 0) {
       this.reconcileGroupedTargets(available);
@@ -409,8 +509,13 @@ export class BotManager {
     const controllers = Instance.GetAllPlayerControllers().filter(
       (controller) => controller.IsValid() && controller.IsConnected(),
     );
-    const trainee = controllers.find((controller) => !controller.IsBot() && !controller.IsObserving());
-    const preferredTeam = trainee?.GetTeamNumber();
+    const trainees = controllers.filter((controller) => !controller.IsBot() && !controller.IsObserving());
+    this.trainees = [];
+    for (const trainee of trainees) {
+      const pawn = trainee.GetPlayerPawn();
+      if (pawn) this.trainees.push(pawn);
+    }
+    const preferredTeam = trainees[0]?.GetTeamNumber();
     const available: CSPlayerPawn[] = [];
     for (const controller of controllers) {
       if (!controller.IsBot() || controller.GetTeamNumber() === preferredTeam) continue;
@@ -421,15 +526,15 @@ export class BotManager {
   }
 
   private placeTarget(): void {
-    this.movingStart = undefined;
+    this.openMotion = undefined;
+    this.analysisTrial?.clear();
     if (!this.targetIsAvailable(this.target)) return;
-    const fixed = this.legacyStaticSpots[this.spotIndex] ?? this.groupedStaticSpots[0];
-    let marker = fixed ?? this.peekSpot ?? this.movingRoute?.start;
-    if (this.currentMode === "PEEK_CORNER") {
-      marker = this.peekSpot ?? marker;
-    } else if (this.currentMode === "MOVING_TARGET" && this.movingRoute) {
-      marker = this.reverseRoute ? this.movingRoute.end : this.movingRoute.start;
+    if (this.currentMode === "ANALYSIS") {
+      this.analysisTrial?.start(this.target);
+      return;
     }
+    const fixed = this.legacyStaticSpots[this.spotIndex] ?? this.groupedStaticSpots[0];
+    const marker = this.currentMode === "PEEK_CORNER" ? this.peekSpot ?? fixed : fixed ?? this.peekSpot;
     if (marker) placePlayer(this.target, marker);
     this.target.SetHealth(100);
   }

@@ -1,23 +1,28 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
-import type { CSPlayerPawn, Entity } from "cs_script/point_script";
+import type { CSPlayerPawn, Entity, Instance as ValveInstance } from "cs_script/point_script";
 import type { BotManager } from "../src/game/botManager";
 
 type Position = ReturnType<Entity["GetAbsOrigin"]>;
+type Angles = ReturnType<Entity["GetAbsAngles"]>;
 
 class MockMarker {
-  constructor(private readonly x: number, private readonly classname = "info_teleport_destination") {}
+  constructor(private readonly origin: number | Position, private readonly classname = "info_teleport_destination") {}
 
   IsValid() { return true; }
   GetClassName() { return this.classname; }
-  GetAbsOrigin() { return { x: this.x, y: 0, z: 0 }; }
+  GetAbsOrigin() { return typeof this.origin === "number" ? { x: this.origin, y: 0, z: 0 } : this.origin; }
   GetAbsAngles() { return { pitch: 0, yaw: 90, roll: 0 }; }
 }
 
 class MockPawn {
   readonly teleports: Position[] = [];
+  readonly moves: Position[] = [];
   position: Position | undefined;
+  angles: Angles | undefined;
+  velocity: Position = { x: 0, y: 0, z: 0 };
+  inputs = 0;
 
   constructor(private readonly controller: MockController) {}
 
@@ -26,14 +31,28 @@ class MockPawn {
   GetOriginalPlayerController() { return this.controller; }
   GetPlayerController() { return this.controller; }
   GetTeamNumber() { return this.controller.GetTeamNumber(); }
+  GetAbsOrigin() { return this.position ?? { x: 0, y: 0, z: 0 }; }
+  GetAbsVelocity() { return this.velocity; }
+  GetEyeAngles() { return this.angles ?? { pitch: 0, yaw: 0, roll: 0 }; }
+  GetEyePosition() {
+    const position = this.GetAbsOrigin();
+    return { ...position, z: position.z + 64 };
+  }
+  IsInputPressed(input: number) { return (this.inputs & input) !== 0; }
   Teleport({ position }: { position?: Position }) {
     assert.ok(position);
     this.teleports.push(position);
     this.position = position;
   }
 
-  Move({ position }: Parameters<Entity["Move"]>[0]) { this.position = position; }
-  SetEyeAngles() {}
+  Move({ position, angles }: Parameters<Entity["Move"]>[0]) {
+    if (position) {
+      this.moves.push(position);
+      this.position = position;
+    }
+    if (angles) this.angles = angles;
+  }
+  SetEyeAngles(angles: Angles) { this.angles = angles; }
   SetHealth() {}
 
   asPawn(): CSPlayerPawn {
@@ -52,24 +71,45 @@ class MockController {
   IsBot() { return this.bot; }
   GetTeamNumber() { return this.team; }
   GetPlayerPawn() { return this.pawn; }
+  GetControlledBotPawn() { return undefined; }
 }
 
 const namedMarkers = new Map<string, MockMarker[]>();
 const controllers: MockController[] = [];
 const convars = new Map<string, unknown>();
 let gameTime = 0;
+let movementBlocked = false;
+let movementTraces = 0;
 
 export const Entities = {
   FindByName: (name: string) => namedMarkers.get(name) ?? [],
 };
 export const Instance = {
   GetAllPlayerControllers: () => controllers,
+  GetGameTime: () => gameTime,
+  QueueAfterThinks: (callback: () => void) => callback(),
+  TraceLine: ({ start, end }: Parameters<typeof ValveInstance.TraceLine>[0]) => ({
+    didHit: Math.abs(start.y) >= 64 || Math.abs(end.y) >= 64,
+    startedInSolid: false,
+  }),
+  TracePlayer: ({ start, end }: Parameters<typeof ValveInstance.TracePlayer>[0]) => {
+    if (end) movementTraces++;
+    const didHit = end !== undefined && movementBlocked;
+    return {
+      didHit,
+      startedInSolid: false,
+      fraction: didHit ? 0.5 : 1,
+      end: didHit ? start : end ?? start,
+      normal: { x: 0, y: 0, z: 0 },
+    };
+  },
 };
 export const Console = {
   Log() {},
   SetConvar(name: string, value: unknown) { convars.set(name, value); },
 };
 export const CSDamageFlags = { PREVENT_DEATH: 1 };
+export const CSInputs = { LEFT: 1 << 2, RIGHT: 1 << 3 };
 
 async function newBotManager(): Promise<BotManager> {
   const hooks = registerHooks({
@@ -86,12 +126,20 @@ async function newBotManager(): Promise<BotManager> {
   }
 }
 
+const analysisRoutes = [
+  { hide: { x: 120, y: -80, z: 0 }, stop: { x: 120, y: -16, z: 0 } },
+  { hide: { x: 120, y: 80, z: 0 }, stop: { x: 120, y: 16, z: 0 } },
+] as const;
+
 function loadMap(staticMarkerCount = 20) {
   namedMarkers.clear();
   convars.clear();
   controllers.length = 0;
   gameTime = 0;
+  movementBlocked = false;
+  movementTraces = 0;
   const trainee = new MockController(false, 3);
+  trainee.pawn.position = { x: -96, y: 0, z: 0 };
   const friendlyBot = new MockController(true, 3);
   controllers.push(trainee, friendlyBot);
   for (const [index, name] of [
@@ -99,6 +147,13 @@ function loadMap(staticMarkerCount = 20) {
     "spawn_lane_open", "spawn_lane_peek",
   ].entries()) {
     namedMarkers.set(name, [new MockMarker(index + 1)]);
+  }
+  namedMarkers.set("spawn_lane_analysis", [new MockMarker(trainee.pawn.position)]);
+  for (const [index, side] of ["left", "right"].entries()) {
+    const route = analysisRoutes[index];
+    assert.ok(route);
+    namedMarkers.set(`bot_analysis_${side}_hide`, [new MockMarker(route.hide)]);
+    namedMarkers.set(`bot_analysis_${side}_stop`, [new MockMarker(route.stop)]);
   }
   const markerXs = Array.from({ length: staticMarkerCount }, (_, index) => 100 + index * 32);
   if (markerXs.length > 0) {
@@ -109,7 +164,7 @@ function loadMap(staticMarkerCount = 20) {
     ]);
   }
   const targets = Array.from({ length: 20 }, () => new MockController(true, 2));
-  return { friendlyBot, markerXs, targets };
+  return { trainee: trainee.pawn, friendlyBot, markerXs, targets };
 }
 
 function think(manager: BotManager) {
@@ -117,11 +172,18 @@ function think(manager: BotManager) {
   manager.update(gameTime);
 }
 
+function advance(manager: BotManager, ticks: number) {
+  for (let tick = 0; tick < ticks; tick++) {
+    gameTime += 1 / 64;
+    manager.update(gameTime);
+  }
+}
+
 function managedPawns(manager: BotManager, targets: readonly MockController[]): MockPawn[] {
   return targets.map(({ pawn }) => pawn).filter((pawn) => manager.isManagedTarget(pawn.asPawn()));
 }
 
-test("STATIC picks 1, 5, 10, or 20 opposing bots across distinct valid spawn points", async (t) => {
+test("OPEN picks 1, 5, 10, or 20 opposing bots across distinct valid spawn points", async (t) => {
   const random = t.mock.method(Math, "random", () => 0.5);
   const { friendlyBot, markerXs, targets } = loadMap();
   const manager = await newBotManager();
@@ -150,7 +212,7 @@ test("STATIC picks 1, 5, 10, or 20 opposing bots across distinct valid spawn poi
   assert.ok(random.mock.callCount() > 0);
 });
 
-test("a STATIC headshot moves only the target hit and leaves a full marker pool unchanged", async (t) => {
+test("an OPEN headshot moves only the target hit and leaves a full marker pool unchanged", async (t) => {
   t.mock.method(Math, "random", () => 0.5);
   const { markerXs, targets } = loadMap();
   controllers.push(...targets);
@@ -190,7 +252,7 @@ test("a STATIC headshot moves only the target hit and leaves a full marker pool 
   assert.deepEqual(fullPool.map((pawn) => pawn.teleports.length), teleportCounts);
 });
 
-test("reducing the STATIC quota keeps standing bots apart until the engine removes the surplus", async (t) => {
+test("reducing the OPEN quota keeps standing bots apart until the engine removes the surplus", async (t) => {
   t.mock.method(Math, "random", () => 0.5);
   const { targets } = loadMap();
   controllers.push(...targets);
@@ -221,7 +283,7 @@ test("reducing the STATIC quota keeps standing bots apart until the engine remov
   assert.deepEqual(managed.map((pawn) => pawn.teleports.length), teleportCounts.slice(-5));
 });
 
-test("moving and peek modes keep one target while STATIC remembers its selected quota", async () => {
+test("analysis and legacy peek keep one target while OPEN remembers its selected quota", async () => {
   const { targets } = loadMap();
   controllers.push(...targets);
   const manager = await newBotManager();
@@ -229,7 +291,7 @@ test("moving and peek modes keep one target while STATIC remembers its selected 
   manager.setStaticBotCount(10);
   think(manager);
 
-  for (const [mode, x] of [["MOVING_TARGET", 5], ["PEEK_CORNER", 4]] as const) {
+  for (const [mode, x] of [["ANALYSIS", 120], ["PEEK_CORNER", 4]] as const) {
     manager.setMode(mode);
     think(manager);
     assert.equal(convars.get("bot_quota"), 1);
@@ -237,13 +299,13 @@ test("moving and peek modes keep one target while STATIC remembers its selected 
     assert.equal(manager.staticBotCount, 10);
   }
 
-  manager.setMode("STATIC");
+  manager.setMode("OPEN");
   think(manager);
   assert.equal(convars.get("bot_quota"), 10);
   assert.equal(managedPawns(manager, targets).length, 10);
 });
 
-test("STATIC caps the quota to distinct valid markers and keeps the desired count across rounds", async () => {
+test("OPEN caps the quota to distinct valid markers and keeps the desired count across rounds", async () => {
   const { markerXs, targets } = loadMap(3);
   controllers.push(...targets);
   const manager = await newBotManager();
@@ -259,7 +321,7 @@ test("STATIC caps the quota to distinct valid markers and keeps the desired coun
   }
 });
 
-test("legacy maps keep the single STATIC target and cycle through the old spots", async () => {
+test("legacy maps keep the single OPEN target and cycle through the old spots", async () => {
   const { targets } = loadMap(0);
   controllers.push(...targets);
   const manager = await newBotManager();
@@ -283,4 +345,137 @@ test("legacy maps keep the single STATIC target and cycle through the old spots"
   assert.equal(convars.get("bot_quota"), 1);
   assert.match(manager.modeIssue, /1\/5.*bot_static_spot/);
   assert.equal(managedPawns(manager, targets).length, 1);
+});
+
+test("OPEN strafes near its home, faces the trainee, and stops at a blocked hull", async (t) => {
+  t.mock.method(Math, "random", () => 0.5);
+  const { trainee, targets } = loadMap(1);
+  controllers.push(...targets.slice(0, 1));
+  const manager = await newBotManager();
+  manager.resetRound();
+  advance(manager, 64);
+  const [bot] = managedPawns(manager, targets);
+  assert.ok(bot);
+  const home = bot.GetAbsOrigin();
+  assert.equal(manager.mode, "OPEN");
+  assert.equal(manager.openStrafeEnabled, false);
+  assert.equal(bot.moves.length, 0);
+
+  manager.setOpenStrafeEnabled(true);
+  advance(manager, 192);
+  const first = bot.moves[0];
+  assert.ok(first && first.y !== home.y);
+  assert.ok(Math.abs(first.x - home.x) < 1e-6, "initial motion is lateral to the trainee");
+  assert.ok(movementTraces > 0);
+  assert.ok(bot.moves.every((position) => Math.hypot(position.x - home.x, position.y - home.y) <= 32 + 1e-6));
+  assert.ok(facingAlignment(bot, trainee) > 0.98);
+
+  const beforeBlock = bot.moves.length;
+  movementBlocked = true;
+  trainee.position = { x: home.x, y: 160, z: 0 };
+  advance(manager, 128);
+  assert.equal(bot.moves.length, beforeBlock);
+  assert.ok(facingAlignment(bot, trainee) > 0.98, "the target keeps facing the trainee even while stationary");
+
+  manager.setOpenStrafeEnabled(false);
+  movementBlocked = false;
+  advance(manager, 128);
+  assert.equal(bot.moves.length, beforeBlock);
+});
+
+function facingAlignment(bot: MockPawn, trainee: MockPawn): number {
+  const botOrigin = bot.GetAbsOrigin();
+  const traineeOrigin = trainee.GetAbsOrigin();
+  const dx = traineeOrigin.x - botOrigin.x;
+  const dy = traineeOrigin.y - botOrigin.y;
+  const yaw = bot.GetEyeAngles().yaw * Math.PI / 180;
+  return (Math.cos(yaw) * dx + Math.sin(yaw) * dy) / Math.hypot(dx, dy);
+}
+
+test("ANALYSIS waits for genuine lateral movement, exposes a stopped bot, and finishes each trial once", async (t) => {
+  let random = 0.1;
+  t.mock.method(Math, "random", () => random);
+  const { trainee, targets } = loadMap();
+  trainee.SetEyeAngles({ pitch: 0, yaw: 90, roll: 0 });
+  controllers.push(...targets.slice(0, 2));
+  const manager = await newBotManager();
+  manager.setMode("ANALYSIS");
+  manager.resetRound();
+  advance(manager, 1);
+  const [bot, ...others] = managedPawns(manager, targets);
+  assert.ok(bot);
+  assert.equal(others.length, 0);
+  assert.equal(convars.get("bot_quota"), 1);
+  assert.equal(manager.modeIssue, "");
+  assert.equal(manager.isAnalysisTargetReady(bot.asPawn()), false);
+  assert.equal(manager.finishAnalysisTrial(bot.asPawn()), false);
+  const route = analysisRoutes.find(({ hide }) => hide.y === bot.position?.y);
+  assert.ok(route);
+  assert.deepEqual(bot.position, route.hide);
+
+  advance(manager, 64);
+  trainee.inputs = CSInputs.LEFT;
+  trainee.velocity = { x: 0, y: 200, z: 0 };
+  advance(manager, 64);
+  trainee.velocity = { x: 130, y: 0, z: 0 };
+  advance(manager, 64);
+  trainee.inputs = CSInputs.LEFT | CSInputs.RIGHT;
+  trainee.velocity = { x: 200, y: 0, z: 0 };
+  advance(manager, 64);
+  assert.equal(bot.moves.length, 0);
+
+  trainee.inputs = CSInputs.LEFT;
+  advance(manager, 1);
+  assert.equal(bot.moves.length, 0, "emergence does not start on the trigger tick");
+  movementBlocked = true;
+  advance(manager, 64);
+  assert.ok(movementTraces > 0);
+  assert.equal(bot.moves.length, 0);
+  assert.equal(manager.isAnalysisTargetReady(bot.asPawn()), false);
+
+  movementBlocked = false;
+  for (let tick = 0; tick < 64 && bot.moves.length === 0; tick++) advance(manager, 1);
+  assert.ok(bot.moves.length > 0);
+  assert.equal(manager.isAnalysisTargetReady(bot.asPawn()), false);
+  advance(manager, 128);
+  assert.ok(bot.moves.length > 1);
+  assert.ok(bot.moves.every((position) =>
+    position.x === route.hide.x && position.z === route.hide.z &&
+    position.y >= Math.min(route.hide.y, route.stop.y) && position.y <= Math.max(route.hide.y, route.stop.y)));
+  assert.deepEqual(bot.position, route.stop);
+  assert.equal(manager.isAnalysisTargetReady(bot.asPawn()), true);
+  assert.deepEqual(manager.protectTarget({ player: bot.asPawn(), damageFlags: 0 }), {
+    damageFlags: CSDamageFlags.PREVENT_DEATH,
+  });
+
+  trainee.inputs = 0;
+  trainee.velocity = { x: 0, y: 0, z: 0 };
+  random = 0.9;
+  assert.equal(manager.finishAnalysisTrial(bot.asPawn()), true);
+  assert.equal(manager.finishAnalysisTrial(bot.asPawn()), false);
+  assert.equal(manager.isAnalysisTargetReady(bot.asPawn()), false);
+  advance(manager, 128);
+  assert.deepEqual(bot.position, analysisRoutes.find((candidate) => candidate !== route)?.hide);
+  assert.equal(manager.isAnalysisTargetReady(bot.asPawn()), false);
+});
+
+test("ANALYSIS reports missing or invalid routes and keeps the bot quota at zero", async () => {
+  const { targets } = loadMap();
+  controllers.push(...targets.slice(0, 1));
+  const manager = await newBotManager();
+  manager.setMode("ANALYSIS");
+  namedMarkers.delete("bot_analysis_right_stop");
+
+  manager.resetRound();
+  advance(manager, 64);
+  assert.equal(convars.get("bot_quota"), 0);
+  assert.match(manager.modeIssue, /bot_analysis_right_stop/);
+  assert.equal(managedPawns(manager, targets).length, 0);
+
+  namedMarkers.set("bot_analysis_right_stop", [new MockMarker({ x: 120, y: 16, z: 6 })]);
+  manager.resetRound();
+  advance(manager, 64);
+  assert.equal(convars.get("bot_quota"), 0);
+  assert.match(manager.modeIssue, /level/);
+  assert.equal(managedPawns(manager, targets).length, 0);
 });

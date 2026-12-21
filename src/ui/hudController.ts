@@ -9,6 +9,7 @@ import {
   type SpeedTrace,
 } from "../core/practiceHistory";
 import type { ShotGrade, ShotResult } from "../core/shotAnalyzer";
+import type { StopAnalysis } from "../core/stopAnalysis";
 import type { CounterStrafeTimingSummary, StatsBucketSummary, StatsSummary } from "../core/statsManager";
 import type { ShotTransition, TransitionType } from "../core/strafeTracker";
 import { STATIC_BOT_COUNTS, type BotManager } from "../game/botManager";
@@ -110,12 +111,14 @@ export class HudController {
 
   renderSession(
     slot: number,
-    bots: Pick<BotManager, "mode" | "modeIssue" | "staticBotCount" | "peekBotCount" | "peekStrafeEnabled">,
+    bots: Pick<BotManager, "mode" | "modeIssue" | "staticBotCount" | "openStrafeEnabled" | "peekBotCount" | "peekStrafeEnabled">,
     peekLane: Pick<PeekLane, "distance" | "gap" | "issue">,
     {
       details, peekSettings, advancedEnabled, speedGraphEnabled, speedRefreshTicks, frozenSpeedTrace,
-      histogramEnabled, histogramFilter, graphTextSize, historyLimit,
-    }: GraphSettings & { details: boolean; peekSettings: boolean; advancedEnabled: boolean },
+      histogramEnabled, histogramFilter, graphTextSize, historyLimit, analysis,
+    }: GraphSettings & {
+      details: boolean; peekSettings: boolean; advancedEnabled: boolean; analysis: { trace: SpeedTrace | null };
+    },
     stats: StatsSummary,
     latest: ShotFeedback | null,
     notice: string,
@@ -141,13 +144,16 @@ export class HudController {
       this.toggle(slot, "PeekMovementStatic", "is-selected", !peekStrafeEnabled);
       this.toggle(slot, "PeekMovementStrafe", "is-selected", peekStrafeEnabled);
     }
-    this.toggle(slot, "StaticBotCountSetting", "is-hidden", mode !== "STATIC");
+    this.toggle(slot, "OpenBotCountSetting", "is-hidden", mode !== "OPEN");
+    this.label(slot, "OpenStrafeSetting", "open_strafe_setting", bots.openStrafeEnabled ? "Strafe" : "Static");
+    this.toggle(slot, "ToggleOpenStrafe", "is-selected", bots.openStrafeEnabled);
     for (const count of STATIC_BOT_COUNTS) {
-      this.toggle(slot, `StaticBotCount${count}`, "is-selected", count === staticBotCount);
+      this.toggle(slot, `OpenBotCount${count}`, "is-selected", count === staticBotCount);
     }
     this.toggle(slot, "AdvancedPanel", "is-hidden", !(details || advancedEnabled));
     this.label(slot, "AdvancedSetting", "advanced_setting", advancedEnabled ? "ON" : "OFF");
-    this.toggle(slot, "SpeedGraphOverlay", "is-hidden", !speedGraphEnabled);
+    const captured = mode === "ANALYSIS" && analysis.trace !== null;
+    this.toggle(slot, "SpeedGraphOverlay", "is-hidden", !(speedGraphEnabled || captured));
     this.toggle(slot, "HistogramOverlay", "is-hidden", !histogramEnabled);
     const graphTextClass = graphTextSize === "Default" ? "" : `graph-text-${graphTextSize.toLowerCase()}`;
     this.select(slot, "SpeedGraphOverlay", graphTextClass);
@@ -157,8 +163,9 @@ export class HudController {
     }
     this.label(slot, "SpeedGraphSetting", "speed_graph_setting", speedGraphEnabled ? "ON" : "OFF");
     const speedPaused = frozenSpeedTrace !== undefined;
-    this.toggle(slot, "SpeedGraphPaused", "is-hidden", !speedPaused);
-    this.label(slot, "SpeedPauseSetting", "speed_pause_setting", speedPaused ? "RESUME" : "PAUSE");
+    this.toggle(slot, "SpeedGraphPaused", "is-hidden", !(speedPaused || captured));
+    this.label(slot, "SpeedGraphPaused", "speed_graph_status", captured ? "CAPTURED" : "PAUSED");
+    this.label(slot, "SpeedPauseSetting", "speed_pause_setting", speedPaused || captured ? "RESUME" : "PAUSE");
     for (const interval of SPEED_REFRESH_OPTIONS) {
       this.toggle(slot, `SpeedRefresh${interval}`, "is-selected", interval === speedRefreshTicks);
     }
@@ -182,6 +189,18 @@ export class HudController {
     const reaction = latest?.peekReactionMs;
     const timing = reaction == null ? "" : `Peek  ${Math.round(reaction)} ms`;
     this.label(slot, "HitText", "hit_text", [notice, timing].filter(Boolean).join("  ·  "));
+  }
+
+  renderAnalysis(slot: number, status: string | null, result: StopAnalysis | null): void {
+    this.toggle(slot, "AnalysisPanel", "is-hidden", status === null);
+    if (status === null) return;
+    this.label(slot, "AnalysisStatus", "analysis_status", status);
+    this.toggle(slot, "AnalysisResult", "is-hidden", result === null);
+    this.toggle(slot, "AnalysisDetail", "is-hidden", result === null);
+    if (result) {
+      this.label(slot, "AnalysisResult", "analysis_result", result.label);
+      this.label(slot, "AnalysisDetail", "analysis_detail", result.detail);
+    }
   }
 
   renderSpeedGraphOverlay(slot: number, trace: SpeedTrace | null): void {
