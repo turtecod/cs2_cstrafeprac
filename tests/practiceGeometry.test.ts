@@ -124,6 +124,32 @@ test("speed references, counter press, and shot symbols use their exact data coo
   assert.ok(near((Math.min(...y) + Math.max(...y)) / 2, speedY(30)));
 });
 
+test("native speed colors apply only to the recorded transition segments", () => {
+  const trace: SpeedTrace = {
+    startTick,
+    endTick,
+    threshold: null,
+    samples: [110, 111, 112, 113, 115, 116, 117, 118].map((tick) => ({ tick, speed: tick })),
+    counterTicks: [],
+    shots: [],
+    timingSpans: [
+      { kind: "underlap", startTick: 111, endTick: 113 },
+      { kind: "overlap", startTick: 114, endTick: 117 },
+    ],
+  };
+  const plot = buildSpeedPlot(trace);
+  for (const [tick, color] of [
+    [110, "255 255 255"], [111, "255 227 79"], [112, "255 227 79"],
+    [115, "255 102 102"], [116, "255 102 102"], [117, "255 255 255"],
+  ] as const) {
+    const stroke = strokeBetween(plot, { x: tickX(tick), y: speedY(tick) }, { x: tickX(tick + 1), y: speedY(tick + 1) });
+    assert.equal(stroke.color, color);
+  }
+  assert.ok(!plot.strokes.some(({ start, end }) => near(start.x, tickX(113)) && near(end.x, tickX(115))));
+  assert.equal(labelWithText(plot, "Underlap").color, "255 227 79");
+  assert.equal(labelWithText(plot, "Overlap").color, "255 102 102");
+});
+
 test("the shared speed ceiling accounts for the rolling window and actual shot speed", () => {
   const trace: SpeedTrace = {
     startTick,

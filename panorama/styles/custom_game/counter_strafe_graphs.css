@@ -107,7 +107,7 @@
 }
 
 .SpeedStopGuide {
-    margin-top: 69px;
+    margin-top: 68px;
     background-color: #ffcf87;
 }
 
@@ -118,15 +118,15 @@
 .SpeedSegments {
     width: 100%;
     height: 100%;
-    margin-left: 20px;
+    margin-left: 19px;
     margin-top: 6px;
     overflow: noclip;
 }
 
 .SpeedSegment {
     height: 2px;
-    transform-origin: 0% 50%;
-    background-color: #84d3e6;
+    border-radius: 1px;
+    background-color: #ffffff;
 }
 
 .SpeedPoints {
@@ -139,7 +139,7 @@
 .SpeedPoint {
     width: 4px;
     height: 4px;
-    background-color: #84d3e6;
+    background-color: #ffffff;
     border-radius: 2px;
 }
 
@@ -211,6 +211,28 @@
     margin: 0 6px;
     font-size: 12px;
     font-weight: bold;
+}
+
+.GraphCard .LegendSpeed {
+    color: #ffffff;
+}
+
+.GraphCard .LegendSpeedUnderlap {
+    color: #ffe34f;
+}
+
+.GraphCard .LegendSpeedOverlap {
+    color: #ff6666;
+}
+
+.SpeedSegment.hud-speed-underlap,
+.SpeedPoint.hud-speed-underlap {
+    background-color: #ffe34f;
+}
+
+.SpeedSegment.hud-speed-overlap,
+.SpeedPoint.hud-speed-overlap {
+    background-color: #ff6666;
 }
 
 .GraphCard .LegendHit,
@@ -532,83 +554,227 @@
 .SpeedColumn126 { margin-left: 504px; }
 .SpeedColumn127 { margin-left: 508px; }
 
-/* Twenty-five speed rows separated by 3px, starting at the top. */
+/* One row per pixel across the 72px speed scale. */
 .hud-speed-y-0 { margin-top: 0px; }
-.hud-speed-y-1 { margin-top: 3px; }
-.hud-speed-y-2 { margin-top: 6px; }
-.hud-speed-y-3 { margin-top: 9px; }
-.hud-speed-y-4 { margin-top: 12px; }
-.hud-speed-y-5 { margin-top: 15px; }
-.hud-speed-y-6 { margin-top: 18px; }
-.hud-speed-y-7 { margin-top: 21px; }
-.hud-speed-y-8 { margin-top: 24px; }
-.hud-speed-y-9 { margin-top: 27px; }
-.hud-speed-y-10 { margin-top: 30px; }
-.hud-speed-y-11 { margin-top: 33px; }
-.hud-speed-y-12 { margin-top: 36px; }
-.hud-speed-y-13 { margin-top: 39px; }
-.hud-speed-y-14 { margin-top: 42px; }
-.hud-speed-y-15 { margin-top: 45px; }
-.hud-speed-y-16 { margin-top: 48px; }
-.hud-speed-y-17 { margin-top: 51px; }
-.hud-speed-y-18 { margin-top: 54px; }
-.hud-speed-y-19 { margin-top: 57px; }
-.hud-speed-y-20 { margin-top: 60px; }
-.hud-speed-y-21 { margin-top: 63px; }
-.hud-speed-y-22 { margin-top: 66px; }
-.hud-speed-y-23 { margin-top: 69px; }
-.hud-speed-y-24 { margin-top: 72px; }
+.hud-speed-y-1 { margin-top: 1px; }
+.hud-speed-y-2 { margin-top: 2px; }
+.hud-speed-y-3 { margin-top: 3px; }
+.hud-speed-y-4 { margin-top: 4px; }
+.hud-speed-y-5 { margin-top: 5px; }
+.hud-speed-y-6 { margin-top: 6px; }
+.hud-speed-y-7 { margin-top: 7px; }
+.hud-speed-y-8 { margin-top: 8px; }
+.hud-speed-y-9 { margin-top: 9px; }
+.hud-speed-y-10 { margin-top: 10px; }
+.hud-speed-y-11 { margin-top: 11px; }
+.hud-speed-y-12 { margin-top: 12px; }
+.hud-speed-y-13 { margin-top: 13px; }
+.hud-speed-y-14 { margin-top: 14px; }
+.hud-speed-y-15 { margin-top: 15px; }
+.hud-speed-y-16 { margin-top: 16px; }
+.hud-speed-y-17 { margin-top: 17px; }
+.hud-speed-y-18 { margin-top: 18px; }
+.hud-speed-y-19 { margin-top: 19px; }
+.hud-speed-y-20 { margin-top: 20px; }
+.hud-speed-y-21 { margin-top: 21px; }
+.hud-speed-y-22 { margin-top: 22px; }
+.hud-speed-y-23 { margin-top: 23px; }
+.hud-speed-y-24 { margin-top: 24px; }
+.hud-speed-y-25 { margin-top: 25px; }
+.hud-speed-y-26 { margin-top: 26px; }
+.hud-speed-y-27 { margin-top: 27px; }
+.hud-speed-y-28 { margin-top: 28px; }
+.hud-speed-y-29 { margin-top: 29px; }
+.hud-speed-y-30 { margin-top: 30px; }
+.hud-speed-y-31 { margin-top: 31px; }
+.hud-speed-y-32 { margin-top: 32px; }
+.hud-speed-y-33 { margin-top: 33px; }
+.hud-speed-y-34 { margin-top: 34px; }
+.hud-speed-y-35 { margin-top: 35px; }
+.hud-speed-y-36 { margin-top: 36px; }
+.hud-speed-y-37 { margin-top: 37px; }
+.hud-speed-y-38 { margin-top: 38px; }
+.hud-speed-y-39 { margin-top: 39px; }
+.hud-speed-y-40 { margin-top: 40px; }
+.hud-speed-y-41 { margin-top: 41px; }
+.hud-speed-y-42 { margin-top: 42px; }
+.hud-speed-y-43 { margin-top: 43px; }
+.hud-speed-y-44 { margin-top: 44px; }
+.hud-speed-y-45 { margin-top: 45px; }
+.hud-speed-y-46 { margin-top: 46px; }
+.hud-speed-y-47 { margin-top: 47px; }
+.hud-speed-y-48 { margin-top: 48px; }
+.hud-speed-y-49 { margin-top: 49px; }
+.hud-speed-y-50 { margin-top: 50px; }
+.hud-speed-y-51 { margin-top: 51px; }
+.hud-speed-y-52 { margin-top: 52px; }
+.hud-speed-y-53 { margin-top: 53px; }
+.hud-speed-y-54 { margin-top: 54px; }
+.hud-speed-y-55 { margin-top: 55px; }
+.hud-speed-y-56 { margin-top: 56px; }
+.hud-speed-y-57 { margin-top: 57px; }
+.hud-speed-y-58 { margin-top: 58px; }
+.hud-speed-y-59 { margin-top: 59px; }
+.hud-speed-y-60 { margin-top: 60px; }
+.hud-speed-y-61 { margin-top: 61px; }
+.hud-speed-y-62 { margin-top: 62px; }
+.hud-speed-y-63 { margin-top: 63px; }
+.hud-speed-y-64 { margin-top: 64px; }
+.hud-speed-y-65 { margin-top: 65px; }
+.hud-speed-y-66 { margin-top: 66px; }
+.hud-speed-y-67 { margin-top: 67px; }
+.hud-speed-y-68 { margin-top: 68px; }
+.hud-speed-y-69 { margin-top: 69px; }
+.hud-speed-y-70 { margin-top: 70px; }
+.hud-speed-y-71 { margin-top: 71px; }
+.hud-speed-y-72 { margin-top: 72px; }
 
-/* Each segment ends 4px to the right and 3px per row of delta. */
-.hud-speed-slope-0 { width: 72.1110px; transform: rotateZ(-86.8202deg); }
-.hud-speed-slope-1 { width: 69.1158px; transform: rotateZ(-86.6822deg); }
-.hud-speed-slope-2 { width: 66.1211px; transform: rotateZ(-86.5318deg); }
-.hud-speed-slope-3 { width: 63.1269px; transform: rotateZ(-86.3670deg); }
-.hud-speed-slope-4 { width: 60.1332px; transform: rotateZ(-86.1859deg); }
-.hud-speed-slope-5 { width: 57.1402px; transform: rotateZ(-85.9858deg); }
-.hud-speed-slope-6 { width: 54.1479px; transform: rotateZ(-85.7636deg); }
-.hud-speed-slope-7 { width: 51.1566px; transform: rotateZ(-85.5154deg); }
-.hud-speed-slope-8 { width: 48.1664px; transform: rotateZ(-85.2364deg); }
-.hud-speed-slope-9 { width: 45.1774px; transform: rotateZ(-84.9204deg); }
-.hud-speed-slope-10 { width: 42.1900px; transform: rotateZ(-84.5597deg); }
-.hud-speed-slope-11 { width: 39.2046px; transform: rotateZ(-84.1440deg); }
-.hud-speed-slope-12 { width: 36.2215px; transform: rotateZ(-83.6598deg); }
-.hud-speed-slope-13 { width: 33.2415px; transform: rotateZ(-83.0888deg); }
-.hud-speed-slope-14 { width: 30.2655px; transform: rotateZ(-82.4054deg); }
-.hud-speed-slope-15 { width: 27.2947px; transform: rotateZ(-81.5730deg); }
-.hud-speed-slope-16 { width: 24.3311px; transform: rotateZ(-80.5377deg); }
-.hud-speed-slope-17 { width: 21.3776px; transform: rotateZ(-79.2157deg); }
-.hud-speed-slope-18 { width: 18.4391px; transform: rotateZ(-77.4712deg); }
-.hud-speed-slope-19 { width: 15.5242px; transform: rotateZ(-75.0686deg); }
-.hud-speed-slope-20 { width: 12.6491px; transform: rotateZ(-71.5651deg); }
-.hud-speed-slope-21 { width: 9.8489px; transform: rotateZ(-66.0375deg); }
-.hud-speed-slope-22 { width: 7.2111px; transform: rotateZ(-56.3099deg); }
-.hud-speed-slope-23 { width: 5.0000px; transform: rotateZ(-36.8699deg); }
-.hud-speed-slope-24 { width: 4.0000px; transform: rotateZ(0.0000deg); }
-.hud-speed-slope-25 { width: 5.0000px; transform: rotateZ(36.8699deg); }
-.hud-speed-slope-26 { width: 7.2111px; transform: rotateZ(56.3099deg); }
-.hud-speed-slope-27 { width: 9.8489px; transform: rotateZ(66.0375deg); }
-.hud-speed-slope-28 { width: 12.6491px; transform: rotateZ(71.5651deg); }
-.hud-speed-slope-29 { width: 15.5242px; transform: rotateZ(75.0686deg); }
-.hud-speed-slope-30 { width: 18.4391px; transform: rotateZ(77.4712deg); }
-.hud-speed-slope-31 { width: 21.3776px; transform: rotateZ(79.2157deg); }
-.hud-speed-slope-32 { width: 24.3311px; transform: rotateZ(80.5377deg); }
-.hud-speed-slope-33 { width: 27.2947px; transform: rotateZ(81.5730deg); }
-.hud-speed-slope-34 { width: 30.2655px; transform: rotateZ(82.4054deg); }
-.hud-speed-slope-35 { width: 33.2415px; transform: rotateZ(83.0888deg); }
-.hud-speed-slope-36 { width: 36.2215px; transform: rotateZ(83.6598deg); }
-.hud-speed-slope-37 { width: 39.2046px; transform: rotateZ(84.1440deg); }
-.hud-speed-slope-38 { width: 42.1900px; transform: rotateZ(84.5597deg); }
-.hud-speed-slope-39 { width: 45.1774px; transform: rotateZ(84.9204deg); }
-.hud-speed-slope-40 { width: 48.1664px; transform: rotateZ(85.2364deg); }
-.hud-speed-slope-41 { width: 51.1566px; transform: rotateZ(85.5154deg); }
-.hud-speed-slope-42 { width: 54.1479px; transform: rotateZ(85.7636deg); }
-.hud-speed-slope-43 { width: 57.1402px; transform: rotateZ(85.9858deg); }
-.hud-speed-slope-44 { width: 60.1332px; transform: rotateZ(86.1859deg); }
-.hud-speed-slope-45 { width: 63.1269px; transform: rotateZ(86.3670deg); }
-.hud-speed-slope-46 { width: 66.1211px; transform: rotateZ(86.5318deg); }
-.hud-speed-slope-47 { width: 69.1158px; transform: rotateZ(86.6822deg); }
-.hud-speed-slope-48 { width: 72.1110px; transform: rotateZ(86.8202deg); }
+/* Connect samples 4px apart. Each rounded stroke extends 1px past both samples. */
+.hud-speed-slope-0 { width: 74.1110px; transform-origin: 1.3493% 50%; transform: rotateZ(-86.8202deg); }
+.hud-speed-slope-1 { width: 73.1126px; transform-origin: 1.3678% 50%; transform: rotateZ(-86.7755deg); }
+.hud-speed-slope-2 { width: 72.1142px; transform-origin: 1.3867% 50%; transform: rotateZ(-86.7295deg); }
+.hud-speed-slope-3 { width: 71.1158px; transform-origin: 1.4062% 50%; transform: rotateZ(-86.6822deg); }
+.hud-speed-slope-4 { width: 70.1175px; transform-origin: 1.4262% 50%; transform: rotateZ(-86.6335deg); }
+.hud-speed-slope-5 { width: 69.1193px; transform-origin: 1.4468% 50%; transform: rotateZ(-86.5834deg); }
+.hud-speed-slope-6 { width: 68.1211px; transform-origin: 1.4680% 50%; transform: rotateZ(-86.5318deg); }
+.hud-speed-slope-7 { width: 67.1230px; transform-origin: 1.4898% 50%; transform: rotateZ(-86.4785deg); }
+.hud-speed-slope-8 { width: 66.1249px; transform-origin: 1.5123% 50%; transform: rotateZ(-86.4237deg); }
+.hud-speed-slope-9 { width: 65.1269px; transform-origin: 1.5355% 50%; transform: rotateZ(-86.3670deg); }
+.hud-speed-slope-10 { width: 64.1289px; transform-origin: 1.5594% 50%; transform: rotateZ(-86.3086deg); }
+.hud-speed-slope-11 { width: 63.1310px; transform-origin: 1.5840% 50%; transform: rotateZ(-86.2483deg); }
+.hud-speed-slope-12 { width: 62.1332px; transform-origin: 1.6094% 50%; transform: rotateZ(-86.1859deg); }
+.hud-speed-slope-13 { width: 61.1354px; transform-origin: 1.6357% 50%; transform: rotateZ(-86.1215deg); }
+.hud-speed-slope-14 { width: 60.1378px; transform-origin: 1.6628% 50%; transform: rotateZ(-86.0548deg); }
+.hud-speed-slope-15 { width: 59.1402px; transform-origin: 1.6909% 50%; transform: rotateZ(-85.9858deg); }
+.hud-speed-slope-16 { width: 58.1427px; transform-origin: 1.7199% 50%; transform: rotateZ(-85.9144deg); }
+.hud-speed-slope-17 { width: 57.1453px; transform-origin: 1.7499% 50%; transform: rotateZ(-85.8404deg); }
+.hud-speed-slope-18 { width: 56.1479px; transform-origin: 1.7810% 50%; transform: rotateZ(-85.7636deg); }
+.hud-speed-slope-19 { width: 55.1507px; transform-origin: 1.8132% 50%; transform: rotateZ(-85.6840deg); }
+.hud-speed-slope-20 { width: 54.1536px; transform-origin: 1.8466% 50%; transform: rotateZ(-85.6013deg); }
+.hud-speed-slope-21 { width: 53.1566px; transform-origin: 1.8812% 50%; transform: rotateZ(-85.5154deg); }
+.hud-speed-slope-22 { width: 52.1597px; transform-origin: 1.9172% 50%; transform: rotateZ(-85.4261deg); }
+.hud-speed-slope-23 { width: 51.1630px; transform-origin: 1.9545% 50%; transform: rotateZ(-85.3331deg); }
+.hud-speed-slope-24 { width: 50.1664px; transform-origin: 1.9934% 50%; transform: rotateZ(-85.2364deg); }
+.hud-speed-slope-25 { width: 49.1699px; transform-origin: 2.0338% 50%; transform: rotateZ(-85.1355deg); }
+.hud-speed-slope-26 { width: 48.1736px; transform-origin: 2.0758% 50%; transform: rotateZ(-85.0303deg); }
+.hud-speed-slope-27 { width: 47.1774px; transform-origin: 2.1197% 50%; transform: rotateZ(-84.9204deg); }
+.hud-speed-slope-28 { width: 46.1814px; transform-origin: 2.1654% 50%; transform: rotateZ(-84.8056deg); }
+.hud-speed-slope-29 { width: 45.1856px; transform-origin: 2.2131% 50%; transform: rotateZ(-84.6855deg); }
+.hud-speed-slope-30 { width: 44.1900px; transform-origin: 2.2630% 50%; transform: rotateZ(-84.5597deg); }
+.hud-speed-slope-31 { width: 43.1947px; transform-origin: 2.3151% 50%; transform: rotateZ(-84.4278deg); }
+.hud-speed-slope-32 { width: 42.1995px; transform-origin: 2.3697% 50%; transform: rotateZ(-84.2894deg); }
+.hud-speed-slope-33 { width: 41.2046px; transform-origin: 2.4269% 50%; transform: rotateZ(-84.1440deg); }
+.hud-speed-slope-34 { width: 40.2099px; transform-origin: 2.4869% 50%; transform: rotateZ(-83.9910deg); }
+.hud-speed-slope-35 { width: 39.2156px; transform-origin: 2.5500% 50%; transform: rotateZ(-83.8298deg); }
+.hud-speed-slope-36 { width: 38.2215px; transform-origin: 2.6163% 50%; transform: rotateZ(-83.6598deg); }
+.hud-speed-slope-37 { width: 37.2278px; transform-origin: 2.6862% 50%; transform: rotateZ(-83.4802deg); }
+.hud-speed-slope-38 { width: 36.2345px; transform-origin: 2.7598% 50%; transform: rotateZ(-83.2902deg); }
+.hud-speed-slope-39 { width: 35.2415px; transform-origin: 2.8376% 50%; transform: rotateZ(-83.0888deg); }
+.hud-speed-slope-40 { width: 34.2490px; transform-origin: 2.9198% 50%; transform: rotateZ(-82.8750deg); }
+.hud-speed-slope-41 { width: 33.2570px; transform-origin: 3.0069% 50%; transform: rotateZ(-82.6476deg); }
+.hud-speed-slope-42 { width: 32.2655px; transform-origin: 3.0993% 50%; transform: rotateZ(-82.4054deg); }
+.hud-speed-slope-43 { width: 31.2746px; transform-origin: 3.1975% 50%; transform: rotateZ(-82.1467deg); }
+.hud-speed-slope-44 { width: 30.2843px; transform-origin: 3.3020% 50%; transform: rotateZ(-81.8699deg); }
+.hud-speed-slope-45 { width: 29.2947px; transform-origin: 3.4136% 50%; transform: rotateZ(-81.5730deg); }
+.hud-speed-slope-46 { width: 28.3059px; transform-origin: 3.5328% 50%; transform: rotateZ(-81.2538deg); }
+.hud-speed-slope-47 { width: 27.3180px; transform-origin: 3.6606% 50%; transform: rotateZ(-80.9097deg); }
+.hud-speed-slope-48 { width: 26.3311px; transform-origin: 3.7978% 50%; transform: rotateZ(-80.5377deg); }
+.hud-speed-slope-49 { width: 25.3452px; transform-origin: 3.9455% 50%; transform: rotateZ(-80.1342deg); }
+.hud-speed-slope-50 { width: 24.3607px; transform-origin: 4.1050% 50%; transform: rotateZ(-79.6952deg); }
+.hud-speed-slope-51 { width: 23.3776px; transform-origin: 4.2776% 50%; transform: rotateZ(-79.2157deg); }
+.hud-speed-slope-52 { width: 22.3961px; transform-origin: 4.4651% 50%; transform: rotateZ(-78.6901deg); }
+.hud-speed-slope-53 { width: 21.4165px; transform-origin: 4.6693% 50%; transform: rotateZ(-78.1113deg); }
+.hud-speed-slope-54 { width: 20.4391px; transform-origin: 4.8926% 50%; transform: rotateZ(-77.4712deg); }
+.hud-speed-slope-55 { width: 19.4642px; transform-origin: 5.1376% 50%; transform: rotateZ(-76.7595deg); }
+.hud-speed-slope-56 { width: 18.4924px; transform-origin: 5.4076% 50%; transform: rotateZ(-75.9638deg); }
+.hud-speed-slope-57 { width: 17.5242px; transform-origin: 5.7064% 50%; transform: rotateZ(-75.0686deg); }
+.hud-speed-slope-58 { width: 16.5602px; transform-origin: 6.0386% 50%; transform: rotateZ(-74.0546deg); }
+.hud-speed-slope-59 { width: 15.6015px; transform-origin: 6.4097% 50%; transform: rotateZ(-72.8973deg); }
+.hud-speed-slope-60 { width: 14.6491px; transform-origin: 6.8264% 50%; transform: rotateZ(-71.5651deg); }
+.hud-speed-slope-61 { width: 13.7047px; transform-origin: 7.2968% 50%; transform: rotateZ(-70.0169deg); }
+.hud-speed-slope-62 { width: 12.7703px; transform-origin: 7.8307% 50%; transform: rotateZ(-68.1986deg); }
+.hud-speed-slope-63 { width: 11.8489px; transform-origin: 8.4396% 50%; transform: rotateZ(-66.0375deg); }
+.hud-speed-slope-64 { width: 10.9443px; transform-origin: 9.1372% 50%; transform: rotateZ(-63.4349deg); }
+.hud-speed-slope-65 { width: 10.0623px; transform-origin: 9.9381% 50%; transform: rotateZ(-60.2551deg); }
+.hud-speed-slope-66 { width: 9.2111px; transform-origin: 10.8565% 50%; transform: rotateZ(-56.3099deg); }
+.hud-speed-slope-67 { width: 8.4031px; transform-origin: 11.9003% 50%; transform: rotateZ(-51.3402deg); }
+.hud-speed-slope-68 { width: 7.6569px; transform-origin: 13.0602% 50%; transform: rotateZ(-45.0000deg); }
+.hud-speed-slope-69 { width: 7.0000px; transform-origin: 14.2857% 50%; transform: rotateZ(-36.8699deg); }
+.hud-speed-slope-70 { width: 6.4721px; transform-origin: 15.4508% 50%; transform: rotateZ(-26.5651deg); }
+.hud-speed-slope-71 { width: 6.1231px; transform-origin: 16.3316% 50%; transform: rotateZ(-14.0362deg); }
+.hud-speed-slope-72 { width: 6.0000px; transform-origin: 16.6667% 50%; transform: rotateZ(0.0000deg); }
+.hud-speed-slope-73 { width: 6.1231px; transform-origin: 16.3316% 50%; transform: rotateZ(14.0362deg); }
+.hud-speed-slope-74 { width: 6.4721px; transform-origin: 15.4508% 50%; transform: rotateZ(26.5651deg); }
+.hud-speed-slope-75 { width: 7.0000px; transform-origin: 14.2857% 50%; transform: rotateZ(36.8699deg); }
+.hud-speed-slope-76 { width: 7.6569px; transform-origin: 13.0602% 50%; transform: rotateZ(45.0000deg); }
+.hud-speed-slope-77 { width: 8.4031px; transform-origin: 11.9003% 50%; transform: rotateZ(51.3402deg); }
+.hud-speed-slope-78 { width: 9.2111px; transform-origin: 10.8565% 50%; transform: rotateZ(56.3099deg); }
+.hud-speed-slope-79 { width: 10.0623px; transform-origin: 9.9381% 50%; transform: rotateZ(60.2551deg); }
+.hud-speed-slope-80 { width: 10.9443px; transform-origin: 9.1372% 50%; transform: rotateZ(63.4349deg); }
+.hud-speed-slope-81 { width: 11.8489px; transform-origin: 8.4396% 50%; transform: rotateZ(66.0375deg); }
+.hud-speed-slope-82 { width: 12.7703px; transform-origin: 7.8307% 50%; transform: rotateZ(68.1986deg); }
+.hud-speed-slope-83 { width: 13.7047px; transform-origin: 7.2968% 50%; transform: rotateZ(70.0169deg); }
+.hud-speed-slope-84 { width: 14.6491px; transform-origin: 6.8264% 50%; transform: rotateZ(71.5651deg); }
+.hud-speed-slope-85 { width: 15.6015px; transform-origin: 6.4097% 50%; transform: rotateZ(72.8973deg); }
+.hud-speed-slope-86 { width: 16.5602px; transform-origin: 6.0386% 50%; transform: rotateZ(74.0546deg); }
+.hud-speed-slope-87 { width: 17.5242px; transform-origin: 5.7064% 50%; transform: rotateZ(75.0686deg); }
+.hud-speed-slope-88 { width: 18.4924px; transform-origin: 5.4076% 50%; transform: rotateZ(75.9638deg); }
+.hud-speed-slope-89 { width: 19.4642px; transform-origin: 5.1376% 50%; transform: rotateZ(76.7595deg); }
+.hud-speed-slope-90 { width: 20.4391px; transform-origin: 4.8926% 50%; transform: rotateZ(77.4712deg); }
+.hud-speed-slope-91 { width: 21.4165px; transform-origin: 4.6693% 50%; transform: rotateZ(78.1113deg); }
+.hud-speed-slope-92 { width: 22.3961px; transform-origin: 4.4651% 50%; transform: rotateZ(78.6901deg); }
+.hud-speed-slope-93 { width: 23.3776px; transform-origin: 4.2776% 50%; transform: rotateZ(79.2157deg); }
+.hud-speed-slope-94 { width: 24.3607px; transform-origin: 4.1050% 50%; transform: rotateZ(79.6952deg); }
+.hud-speed-slope-95 { width: 25.3452px; transform-origin: 3.9455% 50%; transform: rotateZ(80.1342deg); }
+.hud-speed-slope-96 { width: 26.3311px; transform-origin: 3.7978% 50%; transform: rotateZ(80.5377deg); }
+.hud-speed-slope-97 { width: 27.3180px; transform-origin: 3.6606% 50%; transform: rotateZ(80.9097deg); }
+.hud-speed-slope-98 { width: 28.3059px; transform-origin: 3.5328% 50%; transform: rotateZ(81.2538deg); }
+.hud-speed-slope-99 { width: 29.2947px; transform-origin: 3.4136% 50%; transform: rotateZ(81.5730deg); }
+.hud-speed-slope-100 { width: 30.2843px; transform-origin: 3.3020% 50%; transform: rotateZ(81.8699deg); }
+.hud-speed-slope-101 { width: 31.2746px; transform-origin: 3.1975% 50%; transform: rotateZ(82.1467deg); }
+.hud-speed-slope-102 { width: 32.2655px; transform-origin: 3.0993% 50%; transform: rotateZ(82.4054deg); }
+.hud-speed-slope-103 { width: 33.2570px; transform-origin: 3.0069% 50%; transform: rotateZ(82.6476deg); }
+.hud-speed-slope-104 { width: 34.2490px; transform-origin: 2.9198% 50%; transform: rotateZ(82.8750deg); }
+.hud-speed-slope-105 { width: 35.2415px; transform-origin: 2.8376% 50%; transform: rotateZ(83.0888deg); }
+.hud-speed-slope-106 { width: 36.2345px; transform-origin: 2.7598% 50%; transform: rotateZ(83.2902deg); }
+.hud-speed-slope-107 { width: 37.2278px; transform-origin: 2.6862% 50%; transform: rotateZ(83.4802deg); }
+.hud-speed-slope-108 { width: 38.2215px; transform-origin: 2.6163% 50%; transform: rotateZ(83.6598deg); }
+.hud-speed-slope-109 { width: 39.2156px; transform-origin: 2.5500% 50%; transform: rotateZ(83.8298deg); }
+.hud-speed-slope-110 { width: 40.2099px; transform-origin: 2.4869% 50%; transform: rotateZ(83.9910deg); }
+.hud-speed-slope-111 { width: 41.2046px; transform-origin: 2.4269% 50%; transform: rotateZ(84.1440deg); }
+.hud-speed-slope-112 { width: 42.1995px; transform-origin: 2.3697% 50%; transform: rotateZ(84.2894deg); }
+.hud-speed-slope-113 { width: 43.1947px; transform-origin: 2.3151% 50%; transform: rotateZ(84.4278deg); }
+.hud-speed-slope-114 { width: 44.1900px; transform-origin: 2.2630% 50%; transform: rotateZ(84.5597deg); }
+.hud-speed-slope-115 { width: 45.1856px; transform-origin: 2.2131% 50%; transform: rotateZ(84.6855deg); }
+.hud-speed-slope-116 { width: 46.1814px; transform-origin: 2.1654% 50%; transform: rotateZ(84.8056deg); }
+.hud-speed-slope-117 { width: 47.1774px; transform-origin: 2.1197% 50%; transform: rotateZ(84.9204deg); }
+.hud-speed-slope-118 { width: 48.1736px; transform-origin: 2.0758% 50%; transform: rotateZ(85.0303deg); }
+.hud-speed-slope-119 { width: 49.1699px; transform-origin: 2.0338% 50%; transform: rotateZ(85.1355deg); }
+.hud-speed-slope-120 { width: 50.1664px; transform-origin: 1.9934% 50%; transform: rotateZ(85.2364deg); }
+.hud-speed-slope-121 { width: 51.1630px; transform-origin: 1.9545% 50%; transform: rotateZ(85.3331deg); }
+.hud-speed-slope-122 { width: 52.1597px; transform-origin: 1.9172% 50%; transform: rotateZ(85.4261deg); }
+.hud-speed-slope-123 { width: 53.1566px; transform-origin: 1.8812% 50%; transform: rotateZ(85.5154deg); }
+.hud-speed-slope-124 { width: 54.1536px; transform-origin: 1.8466% 50%; transform: rotateZ(85.6013deg); }
+.hud-speed-slope-125 { width: 55.1507px; transform-origin: 1.8132% 50%; transform: rotateZ(85.6840deg); }
+.hud-speed-slope-126 { width: 56.1479px; transform-origin: 1.7810% 50%; transform: rotateZ(85.7636deg); }
+.hud-speed-slope-127 { width: 57.1453px; transform-origin: 1.7499% 50%; transform: rotateZ(85.8404deg); }
+.hud-speed-slope-128 { width: 58.1427px; transform-origin: 1.7199% 50%; transform: rotateZ(85.9144deg); }
+.hud-speed-slope-129 { width: 59.1402px; transform-origin: 1.6909% 50%; transform: rotateZ(85.9858deg); }
+.hud-speed-slope-130 { width: 60.1378px; transform-origin: 1.6628% 50%; transform: rotateZ(86.0548deg); }
+.hud-speed-slope-131 { width: 61.1354px; transform-origin: 1.6357% 50%; transform: rotateZ(86.1215deg); }
+.hud-speed-slope-132 { width: 62.1332px; transform-origin: 1.6094% 50%; transform: rotateZ(86.1859deg); }
+.hud-speed-slope-133 { width: 63.1310px; transform-origin: 1.5840% 50%; transform: rotateZ(86.2483deg); }
+.hud-speed-slope-134 { width: 64.1289px; transform-origin: 1.5594% 50%; transform: rotateZ(86.3086deg); }
+.hud-speed-slope-135 { width: 65.1269px; transform-origin: 1.5355% 50%; transform: rotateZ(86.3670deg); }
+.hud-speed-slope-136 { width: 66.1249px; transform-origin: 1.5123% 50%; transform: rotateZ(86.4237deg); }
+.hud-speed-slope-137 { width: 67.1230px; transform-origin: 1.4898% 50%; transform: rotateZ(86.4785deg); }
+.hud-speed-slope-138 { width: 68.1211px; transform-origin: 1.4680% 50%; transform: rotateZ(86.5318deg); }
+.hud-speed-slope-139 { width: 69.1193px; transform-origin: 1.4468% 50%; transform: rotateZ(86.5834deg); }
+.hud-speed-slope-140 { width: 70.1175px; transform-origin: 1.4262% 50%; transform: rotateZ(86.6335deg); }
+.hud-speed-slope-141 { width: 71.1158px; transform-origin: 1.4062% 50%; transform: rotateZ(86.6822deg); }
+.hud-speed-slope-142 { width: 72.1142px; transform-origin: 1.3867% 50%; transform: rotateZ(86.7295deg); }
+.hud-speed-slope-143 { width: 73.1126px; transform-origin: 1.3678% 50%; transform: rotateZ(86.7755deg); }
+.hud-speed-slope-144 { width: 74.1110px; transform-origin: 1.3493% 50%; transform: rotateZ(86.8202deg); }
 
 /* Histogram heights are quantized in 5% steps. */
 .hud-hist-height-0 { height: 0%; }

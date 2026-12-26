@@ -352,7 +352,7 @@ export class HudController {
 
 function speedPlotKey(trace: SpeedTrace | null): string {
   if (!trace) return "";
-  const { startTick, endTick, threshold, samples, counterTicks, shots } = trace;
+  const { startTick, endTick, threshold, samples, counterTicks, shots, timingSpans } = trace;
   // Equal data at the same offsets draws the same rolling graph, even as the tick clock advances.
   return JSON.stringify([
     endTick - startTick,
@@ -360,6 +360,7 @@ function speedPlotKey(trace: SpeedTrace | null): string {
     samples.map(({ tick, speed }) => [tick - startTick, speed]),
     counterTicks.map((tick) => tick - startTick),
     shots.map(({ tick, speed, hit }) => [tick - startTick, speed, hit]),
+    timingSpans?.map(({ kind, startTick: start, endTick: end }) => [kind, start - startTick, end - startTick]),
   ]);
 }
 

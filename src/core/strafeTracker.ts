@@ -27,6 +27,17 @@ export interface StrafeTransition {
   counterPressTime: number | null;
 }
 
+/** Observed input interval in milliseconds, with an inclusive start and exclusive end. */
+export interface StrafeTimingSpan {
+  kind: "underlap" | "overlap";
+  startTime: number;
+  endTime: number;
+}
+
+export interface CompletedStrafeTransition extends StrafeTransition {
+  timingSpans?: readonly StrafeTimingSpan[];
+}
+
 export interface ShotTransition extends StrafeTransition {
   timeToShotMs: number | null;
 }
@@ -36,6 +47,7 @@ interface PendingTransition {
   neutralTicks: number;
   overlapTicks: number;
   counterPressTime: number | null;
+  startTime?: number;
 }
 
 export interface StrafeTrackerSnapshot {
@@ -66,7 +78,7 @@ export class StrafeTracker {
     this.latest = snapshot?.latest ? { ...snapshot.latest } : null;
   }
 
-  update(sample: StrafeSample): StrafeTransition | undefined {
+  update(sample: StrafeSample): CompletedStrafeTransition | undefined {
     const input = readInput(sample);
 
     if (
@@ -80,6 +92,7 @@ export class StrafeTracker {
         neutralTicks: 0,
         overlapTicks: 0,
         counterPressTime: null,
+        startTime: sample.timeMs,
       };
     }
 
@@ -114,7 +127,11 @@ export class StrafeTracker {
     };
   }
 
-  private advance(pending: PendingTransition, input: Input, timeMs: number): StrafeTransition | undefined {
+  private advance(
+    pending: PendingTransition,
+    input: Input,
+    timeMs: number,
+  ): CompletedStrafeTransition | undefined {
     if (input === "neutral") {
       if (pending.counterPressTime !== null) {
         this.finish(pending, "ABORTED_OVERLAP");
@@ -139,14 +156,19 @@ export class StrafeTracker {
       return;
     }
 
-    pending.counterPressTime ??= timeMs;
-    if (pending.neutralTicks > 0) {
-      return this.finish(pending, "UNDERLAP", pending.neutralTicks, pending.counterPressTime);
+    const counterPressTime = pending.counterPressTime ?? timeMs;
+    const timingSpans: StrafeTimingSpan[] = [];
+    // Older reload snapshots might only have a count, without the observed start time.
+    if (pending.neutralTicks > 0 && pending.startTime !== undefined && pending.startTime < counterPressTime) {
+      timingSpans.push({ kind: "underlap", startTime: pending.startTime, endTime: counterPressTime });
     }
-    if (pending.overlapTicks > 0) {
-      return this.finish(pending, "OVERLAP", -pending.overlapTicks, pending.counterPressTime);
+    if (pending.counterPressTime !== null && pending.counterPressTime < timeMs) {
+      timingSpans.push({ kind: "overlap", startTime: pending.counterPressTime, endTime: timeMs });
     }
-    return this.finish(pending, "PERFECT", 0, pending.counterPressTime);
+    const deltaTicks = pending.neutralTicks - pending.overlapTicks;
+    const type = deltaTicks > 0 ? "UNDERLAP" : deltaTicks < 0 ? "OVERLAP" : "PERFECT";
+    const completed = this.finish(pending, type, deltaTicks, counterPressTime);
+    return timingSpans.length > 0 ? { ...completed, timingSpans } : completed;
   }
 
   private finish(

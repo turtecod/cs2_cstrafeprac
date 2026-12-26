@@ -55,29 +55,29 @@ test("speed HUD anchors recent ticks at the right and preserves shot markers acr
   renderSpeedOverlay(view, trace);
 
   assert.equal(view.value("SpeedGraphScale", "speed_graph_scale"), "250 u/s");
-  assert.equal(view.selected("SpeedStopLine", "y"), "hud-speed-y-23");
-  assert.equal(view.selected("SpeedLimitLine", "y"), "hud-speed-y-17");
+  assert.equal(view.selected("SpeedStopLine", "y"), "hud-speed-y-68");
+  assert.equal(view.selected("SpeedLimitLine", "y"), "hud-speed-y-50");
   assert.equal(view.hasClass("SpeedLimitLine", "is-hidden"), false);
 
   assert.equal(view.hasClass("SpeedSegment122", "is-hidden"), false);
   assert.equal(view.selected("SpeedSegment122", "y"), "hud-speed-y-0");
-  assert.equal(view.selected("SpeedSegment122", "slope"), "hud-speed-slope-36");
+  assert.equal(view.selected("SpeedSegment122", "slope"), "hud-speed-slope-108");
   for (const index of [121, 123, 124, 125, 126]) {
     assert.equal(view.hasClass(`SpeedSegment${index}`, "is-hidden"), true);
   }
   assert.equal(view.hasClass("SpeedPoint125", "is-hidden"), false);
-  assert.equal(view.selected("SpeedPoint125", "y"), "hud-speed-y-19");
+  assert.equal(view.selected("SpeedPoint125", "y"), "hud-speed-y-58");
   assert.equal(view.hasClass("SpeedPoint127", "is-hidden"), false);
-  assert.equal(view.selected("SpeedPoint127", "y"), "hud-speed-y-24");
+  assert.equal(view.selected("SpeedPoint127", "y"), "hud-speed-y-72");
 
   assert.equal(view.hasClass("SpeedCounter124", "is-hidden"), false);
   assert.equal(view.hasClass("SpeedCounter127", "is-hidden"), false);
   assert.equal(view.hasClass("SpeedShot123", "is-miss"), true);
-  assert.equal(view.selected("SpeedShot123", "y"), "hud-speed-y-18");
+  assert.equal(view.selected("SpeedShot123", "y"), "hud-speed-y-53");
   assert.equal(view.hasClass("SpeedShot126", "is-hidden"), false);
   assert.equal(view.hasClass("SpeedShot126", "is-hit"), true);
   assert.equal(view.hasClass("SpeedShot126", "is-miss"), false);
-  assert.equal(view.selected("SpeedShot126", "y"), "hud-speed-y-22");
+  assert.equal(view.selected("SpeedShot126", "y"), "hud-speed-y-66");
 
   renderSpeedOverlay(view, { ...trace, threshold: null, samples: trace.samples.slice(-1) });
   assert.equal(view.hasClass("SpeedSegment122", "is-hidden"), true);
@@ -113,10 +113,10 @@ test("speed HUD spans 128 ticks and clips samples and markers outside that range
     ],
   });
 
-  assert.equal(view.selected("SpeedSegment0", "y"), "hud-speed-y-24");
+  assert.equal(view.selected("SpeedSegment0", "y"), "hud-speed-y-72");
   assert.equal(view.selected("SpeedSegment0", "slope"), "hud-speed-slope-0");
   assert.equal(view.selected("SpeedSegment126", "y"), "hud-speed-y-0");
-  assert.equal(view.selected("SpeedSegment126", "slope"), "hud-speed-slope-48");
+  assert.equal(view.selected("SpeedSegment126", "slope"), "hud-speed-slope-144");
   assert.equal(view.hasClass("SpeedSegment127", "is-hidden"), undefined);
   assert.equal(view.hasClass("SpeedCounter0", "is-hidden"), false);
   assert.equal(view.hasClass("SpeedCounter127", "is-hidden"), false);
@@ -124,6 +124,43 @@ test("speed HUD spans 128 ticks and clips samples and markers outside that range
   assert.equal(view.hasClass("SpeedShot0", "is-hit"), true);
   assert.equal(view.hasClass("SpeedShot127", "is-miss"), true);
   assert.equal(view.hasClass("SpeedShot128", "is-hidden"), undefined);
+});
+
+test("speed HUD colors timing intervals without connecting gaps or keeping old colors", () => {
+  const view = new RecordingView();
+  const trace: SpeedTrace = {
+    startTick: 20,
+    endTick: 149,
+    threshold: null,
+    samples: [
+      { tick: 22, speed: 125 }, { tick: 23, speed: 128 }, { tick: 24, speed: 130 }, { tick: 25, speed: 125 },
+      { tick: 27, speed: 120 }, { tick: 29, speed: 100 }, { tick: 30, speed: 95 },
+    ],
+    timingSpans: [
+      { kind: "underlap", startTick: 18, endTick: 24 },
+      { kind: "overlap", startTick: 24, endTick: 28 },
+    ],
+    counterTicks: [],
+    shots: [],
+  };
+  renderSpeedOverlay(view, trace);
+
+  assert.equal(view.selected("SpeedSegment0", "y"), "hud-speed-y-36");
+  assert.equal(view.selected("SpeedSegment0", "slope"), "hud-speed-slope-71");
+  assert.equal(view.selected("SpeedSegment0", "timing"), "hud-speed-underlap");
+  assert.equal(view.selected("SpeedSegment1", "timing"), "hud-speed-underlap");
+  assert.equal(view.selected("SpeedSegment2", "timing"), "hud-speed-overlap");
+  assert.equal(view.hasClass("SpeedSegment3", "is-hidden"), true);
+  assert.equal(view.hasClass("SpeedSegment4", "is-hidden"), true);
+  assert.equal(view.hasClass("SpeedSegment5", "is-hidden"), true);
+  assert.equal(view.hasClass("SpeedPoint5", "is-hidden"), false);
+  assert.equal(view.selected("SpeedPoint5", "timing"), "hud-speed-overlap");
+  assert.equal(view.selected("SpeedSegment7", "timing"), "");
+
+  renderSpeedOverlay(view, { ...trace, timingSpans: [] });
+  assert.equal(view.selected("SpeedSegment0", "timing"), "");
+  assert.equal(view.selected("SpeedSegment2", "timing"), "");
+  assert.equal(view.selected("SpeedPoint5", "timing"), "");
 });
 
 test("histogram HUD uses the latest window, with signed bins and overflow normalized to the peak count", () => {

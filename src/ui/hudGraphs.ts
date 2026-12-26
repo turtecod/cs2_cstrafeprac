@@ -8,14 +8,16 @@ export interface GraphHudView {
   label(panelId: string, variable: string, value: string): void;
 }
 
-const bottomRow = 24;
+const bottomRow = 72;
 const maximumBarHeight = 20;
+const timingClasses = { underlap: "hud-speed-underlap", overlap: "hud-speed-overlap" } as const;
 
 export function renderSpeedOverlay(view: GraphHudView, trace: SpeedTrace | null): void {
   const ceiling = speedPlotCeiling(trace);
   const rows = new Map<number, number>();
   const shots = new Map<number, { row: number; hit: boolean }>();
   const counters = new Set<number>();
+  const timingByColumn = new Map<number, string>();
 
   if (trace) {
     for (const sample of trace.samples) {
@@ -31,6 +33,16 @@ export function renderSpeedOverlay(view: GraphHudView, trace: SpeedTrace | null)
       const column = traceColumn(trace, tick);
       if (column !== undefined) counters.add(column);
     }
+    const firstColumnTick = trace.endTick - HUD_SPEED_WINDOW_TICKS + 1;
+    const firstTick = Math.max(trace.startTick, firstColumnTick);
+    for (const span of trace.timingSpans ?? []) {
+      if (!Number.isSafeInteger(span.startTick) || !Number.isSafeInteger(span.endTick)) continue;
+      const start = Math.max(firstTick, span.startTick);
+      const end = Math.min(trace.endTick + 1, span.endTick);
+      for (let tick = start; tick < end; tick++) {
+        timingByColumn.set(tick - firstColumnTick, timingClasses[span.kind]);
+      }
+    }
   }
 
   for (let column = 0; column < HUD_SPEED_WINDOW_TICKS; column++) {
@@ -42,13 +54,17 @@ export function renderSpeedOverlay(view: GraphHudView, trace: SpeedTrace | null)
       if (row !== undefined && nextRow !== undefined) {
         view.select(segment, rowClass(row), "y");
         view.select(segment, `hud-speed-slope-${nextRow - row + bottomRow}`, "slope");
+        view.select(segment, timingByColumn.get(column) ?? "", "timing");
       }
     }
 
     const point = `SpeedPoint${column}`;
     const isolated = row !== undefined && nextRow === undefined && !rows.has(column - 1);
     view.toggle(point, "is-hidden", !isolated);
-    if (isolated) view.select(point, rowClass(row), "y");
+    if (isolated) {
+      view.select(point, rowClass(row), "y");
+      view.select(point, timingByColumn.get(column) ?? "", "timing");
+    }
 
     const marker = `SpeedShot${column}`;
     const shot = shots.get(column);

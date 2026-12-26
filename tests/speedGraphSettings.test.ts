@@ -10,9 +10,9 @@ import { parseChatCommand } from "../src/game/chatCommands";
 import { buildSpeedPlot } from "../src/ui/practiceGeometry";
 import { formatSpeedGraph } from "../src/ui/practiceGraphs";
 
-test("speed graph refresh accepts 1, 2, or 4 ticks and defaults to 4", () => {
+test("speed graph refresh accepts 1, 2, or 4 ticks and defaults to 1", () => {
   assert.deepEqual(SPEED_REFRESH_OPTIONS, [1, 2, 4]);
-  assert.equal(DEFAULT_SPEED_REFRESH_TICKS, 4);
+  assert.equal(DEFAULT_SPEED_REFRESH_TICKS, 1);
   assert.deepEqual([0, 1, 1.5, 2, 3, 4, 5, 8, NaN, Infinity].filter(isSpeedRefreshTicks), [1, 2, 4]);
 });
 

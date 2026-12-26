@@ -331,16 +331,19 @@ function samplePlayers(tick: number, timeMs: number): boolean {
     const weapon = pawn.GetActiveWeapon();
     const threshold = weapon?.IsValid() ? getAccuracyThreshold(weapon.GetData().GetName(), pawn.IsScoped()) : undefined;
     state.history.recordSample(tick, speed2D, threshold);
-    if (bots.mode === "ANALYSIS") {
-      const grounded = pawn.GetGroundEntity() !== undefined && pawn.GetMoveType() !== CSMoveType.LADDER;
-      sampleAnalysis(state, { tick, x, y, left, right, grounded });
-    }
     const attempt = state.tracker.update({ left, right, speed2D, timeMs });
     if (attempt?.counterPressTime != null) {
-      state.history.recordAttempt(attempt.deltaTicks, tickOf(attempt.counterPressTime), tick);
+      const timingSpans = attempt.timingSpans?.map(({ kind, startTime, endTime }) => ({
+        kind, startTick: tickOf(startTime), endTick: tickOf(endTime),
+      }));
+      state.history.recordAttempt(attempt.deltaTicks, tickOf(attempt.counterPressTime), tick, timingSpans);
       graphOwnerSlot = slot;
       graphsChanged = true;
       hud.renderHistogramOverlay(slot, state);
+    }
+    if (bots.mode === "ANALYSIS") {
+      const grounded = pawn.GetGroundEntity() !== undefined && pawn.GetMoveType() !== CSMoveType.LADDER;
+      sampleAnalysis(state, { tick, x, y, left, right, grounded });
     }
     if (state.dirty) renderPlayer(slot, state);
     else if (bots.mode === "ANALYSIS") renderAnalysis(slot, state);
