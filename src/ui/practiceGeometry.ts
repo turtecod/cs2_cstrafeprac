@@ -45,7 +45,9 @@ const palette = {
   subdued: "173 194 216",
   axis: "111 139 166",
   grid: "58 77 100",
-  speed: "96 181 255",
+  speed: "255 255 255",
+  speedUnderlap: "255 227 79",
+  speedOverlap: "255 102 102",
   stop: "255 205 108",
   limit: "89 212 172",
   counter: "200 155 255",
@@ -85,7 +87,7 @@ export function buildSpeedPlot(trace: SpeedTrace | null, paused = false): Practi
     return { strokes, labels };
   }
 
-  const { startTick, endTick, threshold } = trace;
+  const { startTick, endTick, threshold, timingSpans = [] } = trace;
   const validTick = (tick: number) => Number.isInteger(tick) && tick >= startTick && tick <= endTick;
   const x = (tick: number) => plotLeft + (tick - startTick) / Math.max(1, intervals) * plotWidth;
   const samples = new Map<number, number>();
@@ -121,10 +123,14 @@ export function buildSpeedPlot(trace: SpeedTrace | null, paused = false): Practi
     const speed = samples.get(tick);
     if (speed === undefined) continue;
     const previous = samples.get(tick - 1);
+    const segmentTick = previous === undefined ? tick : tick - 1;
+    const span = timingSpans.find(({ startTick, endTick }) => startTick <= segmentTick && segmentTick < endTick);
+    const color = span?.kind === "underlap" ? palette.speedUnderlap
+      : span?.kind === "overlap" ? palette.speedOverlap : palette.speed;
     if (previous !== undefined) {
-      strokes.push(line(x(tick - 1), y(previous), x(tick), y(speed), palette.speed));
+      strokes.push(line(x(tick - 1), y(previous), x(tick), y(speed), color));
     } else if (!samples.has(tick + 1)) {
-      strokes.push(line(x(tick) - 0.004, y(speed), x(tick) + 0.004, y(speed), palette.speed));
+      strokes.push(line(x(tick) - 0.004, y(speed), x(tick) + 0.004, y(speed), color));
     }
   }
 
@@ -146,9 +152,11 @@ export function buildSpeedPlot(trace: SpeedTrace | null, paused = false): Practi
     label(0.23, 0.093, "X Shot miss", palette.miss),
     label(0.50, 0.093, "O Shot hit", palette.hit),
     label(0.78, 0.093, "| Counter key", palette.counter),
-    label(0.31, 0.036, `Stop <= ${PERFECT_STOP_SPEED}`, palette.stop),
+    label(0.17, 0.036, `Stop <= ${PERFECT_STOP_SPEED}`, palette.stop),
+    label(0.67, 0.036, "Underlap", palette.speedUnderlap),
+    label(0.86, 0.036, "Overlap", palette.speedOverlap),
   );
-  if (accurate !== null) labels.push(label(0.70, 0.036, `Accuracy <= ${formatNumber(accurate)}`, palette.limit));
+  if (accurate !== null) labels.push(label(0.41, 0.036, `Accuracy <= ${formatNumber(accurate)}`, palette.limit));
   return { strokes, labels };
 }
 

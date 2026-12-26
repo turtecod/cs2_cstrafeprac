@@ -7,7 +7,7 @@ export const SPEED_WINDOW_TICKS = 40;
 export const HUD_SPEED_WINDOW_TICKS = 128;
 export const SPEED_REFRESH_OPTIONS = [1, 2, 4] as const;
 export type SpeedRefreshTicks = (typeof SPEED_REFRESH_OPTIONS)[number];
-export const DEFAULT_SPEED_REFRESH_TICKS: SpeedRefreshTicks = 4;
+export const DEFAULT_SPEED_REFRESH_TICKS: SpeedRefreshTicks = 1;
 export const HISTOGRAM_TICK_RADIUS = 7;
 export const HISTOGRAM_TAIL_BUCKET = HISTOGRAM_TICK_RADIUS + 1;
 
@@ -52,6 +52,13 @@ interface AttemptRecord {
   result?: "shot" | "hit";
 }
 
+/** Colors the speed segments starting at startTick up to, but excluding, endTick. */
+export interface SpeedTimingSpan {
+  kind: "underlap" | "overlap";
+  startTick: number;
+  endTick: number;
+}
+
 export interface SpeedTrace {
   startTick: number;
   endTick: number;
@@ -59,6 +66,7 @@ export interface SpeedTrace {
   samples: readonly SpeedSample[];
   counterTicks: readonly number[];
   shots: readonly ShotMarker[];
+  timingSpans?: readonly SpeedTimingSpan[];
 }
 
 export function sliceSpeedTrace(trace: SpeedTrace, windowTicks: number): SpeedTrace {
@@ -70,7 +78,18 @@ export function sliceSpeedTrace(trace: SpeedTrace, windowTicks: number): SpeedTr
     samples: trace.samples.filter((sample) => sample.tick >= startTick),
     counterTicks: trace.counterTicks.filter((tick) => tick >= startTick),
     shots: trace.shots.filter((shot) => shot.tick >= startTick),
+    timingSpans: clipTimingSpans(trace.timingSpans ?? [], startTick, trace.endTick),
   };
+}
+
+function clipTimingSpans(spans: readonly SpeedTimingSpan[], startTick: number, endTick: number): SpeedTimingSpan[] {
+  const clipped: SpeedTimingSpan[] = [];
+  for (const span of spans) {
+    const start = Math.max(startTick, span.startTick);
+    const end = Math.min(endTick, span.endTick);
+    if (start < end) clipped.push({ kind: span.kind, startTick: start, endTick: end });
+  }
+  return clipped;
 }
 
 export interface PracticeHistorySnapshot {
@@ -81,6 +100,7 @@ export interface PracticeHistorySnapshot {
   samples: readonly SpeedSample[];
   counterTicks: readonly number[];
   shots: readonly ShotMarker[];
+  timingSpans?: readonly SpeedTimingSpan[];
   threshold: number | null;
 }
 
@@ -91,6 +111,7 @@ export class PracticeHistory {
   private readonly samples: SpeedSample[];
   private readonly counterTicks: number[];
   private readonly shots: ShotMarker[];
+  private readonly timingSpans: SpeedTimingSpan[];
   private threshold: number | null;
 
   constructor(snapshot?: PracticeHistorySnapshot) {
@@ -102,6 +123,7 @@ export class PracticeHistory {
     this.samples = snapshot?.samples.map((sample) => ({ ...sample })) ?? [];
     this.counterTicks = [...(snapshot?.counterTicks ?? [])];
     this.shots = snapshot?.shots.map((shot) => ({ ...shot })) ?? [];
+    this.timingSpans = snapshot?.timingSpans?.map((span) => ({ ...span })) ?? [];
     this.threshold = snapshot?.threshold ?? null;
     const newestSample = this.samples.at(-1);
     if (newestSample) this.trimBuffers(newestSample.tick);
@@ -118,7 +140,10 @@ export class PracticeHistory {
     this.trimBuffers(tick);
   }
 
-  recordAttempt(deltaTicks: number, counterPressTick: number, completedTick = counterPressTick): void {
+  recordAttempt(
+    deltaTicks: number, counterPressTick: number, completedTick = counterPressTick,
+    timingSpans: readonly SpeedTimingSpan[] = [],
+  ): void {
     this.attempts.push({ deltaTicks, counterPressTick, completedTick });
     if (this.attempts.length > MAX_HISTORY_LIMIT) {
       const oldest = this.attempts.shift();
@@ -126,6 +151,9 @@ export class PracticeHistory {
       if (oldest?.result === "hit") this.olderHitAttempts.push(oldest.deltaTicks);
     }
     this.counterTicks.push(counterPressTick);
+    for (const span of timingSpans) {
+      if (span.startTick < span.endTick) this.timingSpans.push({ ...span });
+    }
     this.trimBuffers(this.samples.at(-1)?.tick ?? counterPressTick);
   }
 
@@ -176,6 +204,7 @@ export class PracticeHistory {
       samples: this.samples.filter((sample) => sample.tick >= startTick).map((sample) => ({ ...sample })),
       counterTicks: this.counterTicks.filter((tick) => tick >= startTick && tick <= endTick),
       shots: this.shots.filter((shot) => shot.tick >= startTick && shot.tick <= endTick).map((shot) => ({ ...shot })),
+      timingSpans: clipTimingSpans(this.timingSpans, startTick, endTick),
     };
   }
 
@@ -183,6 +212,7 @@ export class PracticeHistory {
     this.samples.length = 0;
     this.counterTicks.length = 0;
     this.shots.length = 0;
+    this.timingSpans.length = 0;
     this.threshold = null;
   }
 
@@ -195,6 +225,7 @@ export class PracticeHistory {
       samples: this.samples.map((sample) => ({ ...sample })),
       counterTicks: [...this.counterTicks],
       shots: this.shots.map((shot) => ({ ...shot })),
+      timingSpans: this.timingSpans.map((span) => ({ ...span })),
       threshold: this.threshold,
     };
   }
@@ -217,6 +248,7 @@ export class PracticeHistory {
     discardBefore(this.samples, earliest, (sample) => sample.tick);
     keepRecent(this.counterTicks, earliest, (counterTick) => counterTick);
     keepRecent(this.shots, earliest, (shot) => shot.tick);
+    keepRecent(this.timingSpans, earliest, (span) => span.endTick - 1);
   }
 }
 

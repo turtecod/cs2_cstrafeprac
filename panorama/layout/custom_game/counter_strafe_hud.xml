@@ -934,6 +934,9 @@
                 <Label class="GraphNote" text="Ticks ago" hittest="false" />
             </Panel>
             <Panel class="GraphLegend" hittest="false">
+                <Label class="LegendSpeed" text="Speed" hittest="false" />
+                <Label class="LegendSpeedUnderlap" text="Underlap" hittest="false" />
+                <Label class="LegendSpeedOverlap" text="Overlap" hittest="false" />
                 <Label class="LegendHit" text="O Hit" hittest="false" />
                 <Label class="LegendMiss" text="X Miss" hittest="false" />
                 <Label class="LegendCounter" text="| Counter" hittest="false" />

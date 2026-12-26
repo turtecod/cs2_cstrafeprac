@@ -133,6 +133,7 @@ test("the speed trace scrolls without actions and expires individual marks as th
     samples: Array.from({ length: 40 }, (_, index) => ({ tick: index + 11, speed: (index + 11) * 2 })),
     counterTicks: [],
     shots: [],
+    timingSpans: [],
   });
 
   history.recordAttempt(-2, 48);
@@ -156,6 +157,34 @@ test("the speed trace scrolls without actions and expires individual marks as th
   assert.equal(history.speedTrace()?.threshold, null);
   assert.deepEqual(history.speedTrace()?.shots, []);
   assert.deepEqual(history.recentAttempts(), [-2]);
+});
+
+test("speed timing spans survive pause and snapshots, clip to the plot, and expire or reset", () => {
+  const history = new PracticeHistory();
+  const spans = [
+    { kind: "underlap", startTick: 10, endTick: 13 },
+    { kind: "overlap", startTick: 13, endTick: 15 },
+  ] as const;
+  for (let tick = 7; tick <= 15; tick++) history.recordSample(tick, 200);
+  history.recordAttempt(3, 13, 15, spans);
+  const frozen = history.speedTrace(HUD_SPEED_WINDOW_TICKS);
+  assert.ok(frozen);
+  assert.deepEqual(frozen.timingSpans, spans);
+  assert.deepEqual(sliceSpeedTrace(frozen, 4).timingSpans, [{ ...spans[0], startTick: 12 }, spans[1]]);
+  assert.deepEqual(sliceSpeedTrace(frozen, 1).timingSpans, []);
+
+  const snapshot = JSON.parse(JSON.stringify(history.snapshot()));
+  const restored = new PracticeHistory(snapshot);
+  assert.deepEqual(restored.speedTrace(HUD_SPEED_WINDOW_TICKS), frozen);
+  delete snapshot.timingSpans;
+  assert.deepEqual(new PracticeHistory(snapshot).speedTrace()?.timingSpans, []);
+  history.recordSample(15 + HUD_SPEED_WINDOW_TICKS, 0);
+  assert.deepEqual(history.snapshot().timingSpans, []);
+  assert.deepEqual(frozen.timingSpans, spans);
+  restored.resetSpeed();
+  restored.recordSample(16, 0);
+  assert.deepEqual(restored.speedTrace()?.timingSpans, []);
+  assert.deepEqual(restored.recentAttempts(), [3]);
 });
 
 test("reloading preserves rolling samples and ignores an older frozen capture", () => {

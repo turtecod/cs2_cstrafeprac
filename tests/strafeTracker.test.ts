@@ -5,8 +5,8 @@ import { StrafeTracker } from "../src/core/strafeTracker";
 type Keys = "A" | "D" | "both" | "none";
 const tickMs = 1000 / 64;
 
-function sample(tracker: StrafeTracker, tick: number, keys: Keys, speed2D = 140): void {
-  tracker.update({
+function sample(tracker: StrafeTracker, tick: number, keys: Keys, speed2D = 140) {
+  return tracker.update({
     left: keys === "A" || keys === "both",
     right: keys === "D" || keys === "both",
     speed2D,
@@ -17,7 +17,9 @@ function sample(tracker: StrafeTracker, tick: number, keys: Keys, speed2D = 140)
 test("a same-tick switch qualifies at the minimum eligible speed", () => {
   const tracker = new StrafeTracker();
   sample(tracker, 0, "A", 135.2);
-  sample(tracker, 1, "D", 110);
+  const completion = sample(tracker, 1, "D", 110);
+  assert.equal(completion?.type, "PERFECT");
+  assert.equal(completion?.timingSpans, undefined);
 
   assert.deepEqual(tracker.consumeShot(2 * tickMs), {
     type: "PERFECT",
@@ -69,7 +71,10 @@ test("overlap uses the first counter-key press and reports negative delay", () =
   sample(tracker, 0, "D");
   sample(tracker, 1, "both");
   sample(tracker, 2, "both");
-  sample(tracker, 3, "A");
+  const completion = sample(tracker, 3, "A");
+  assert.deepEqual(completion?.timingSpans, [
+    { kind: "overlap", startTime: tickMs, endTime: 3 * tickMs },
+  ]);
 
   assert.deepEqual(tracker.consumeShot(4 * tickMs), {
     type: "OVERLAP",
@@ -84,8 +89,8 @@ test("overlap uses the first counter-key press and reports negative delay", () =
 test("releasing the counter-key first aborts overlap", () => {
   const tracker = new StrafeTracker();
   sample(tracker, 0, "A");
-  sample(tracker, 1, "both");
-  sample(tracker, 2, "A");
+  assert.equal(sample(tracker, 1, "both"), undefined);
+  assert.equal(sample(tracker, 2, "A"), undefined);
 
   const transition = tracker.consumeShot(2 * tickMs);
   assert.equal(transition.type, "ABORTED_OVERLAP");
@@ -117,7 +122,7 @@ test("twelve neutral ticks end the attempt as coasting before a late counter-key
   const tracker = new StrafeTracker();
   sample(tracker, 0, "A");
   for (let tick = 1; tick <= 12; tick++) sample(tracker, tick, "none", 0);
-  sample(tracker, 13, "D", 0);
+  assert.equal(sample(tracker, 13, "D", 0), undefined);
 
   const transition = tracker.consumeShot(13 * tickMs);
   assert.equal(transition.type, "COASTING");
@@ -130,10 +135,51 @@ test("hot reload preserves a pending overlap through serialization", () => {
   sample(tracker, 1, "both");
 
   const restored = new StrafeTracker(JSON.parse(JSON.stringify(tracker.snapshot())));
-  sample(restored, 2, "D");
+  const completion = sample(restored, 2, "D");
+  assert.deepEqual(completion?.timingSpans, [
+    { kind: "overlap", startTime: tickMs, endTime: 2 * tickMs },
+  ]);
   const transition = restored.consumeShot(2 * tickMs);
   assert.equal(transition.type, "OVERLAP");
   assert.equal(transition.deltaTicks, -1);
   assert.equal(transition.deltaMs, -16);
   assert.equal(transition.counterPressTime, tickMs);
+});
+
+test("a confirmed mixed switch reports both observed spans without changing its underlap statistics", () => {
+  const tracker = new StrafeTracker();
+  sample(tracker, 0, "A");
+  assert.equal(sample(tracker, 1, "none"), undefined);
+  assert.equal(sample(tracker, 3, "both"), undefined);
+  assert.equal(sample(tracker, 4, "both"), undefined);
+  const completion = sample(tracker, 5, "D");
+
+  assert.ok(completion);
+  assert.equal(completion.type, "UNDERLAP");
+  assert.equal(completion.deltaTicks, 1);
+  assert.equal(completion.counterPressTime, 3 * tickMs);
+  assert.deepEqual(completion.timingSpans, [
+    { kind: "underlap", startTime: tickMs, endTime: 3 * tickMs },
+    { kind: "overlap", startTime: 3 * tickMs, endTime: 5 * tickMs },
+  ]);
+});
+
+test("reload preserves an observed underlap start and omits an unknown legacy start", () => {
+  const tracker = new StrafeTracker();
+  sample(tracker, 0, "A");
+  sample(tracker, 1, "none");
+  const snapshot = tracker.snapshot();
+  assert.ok(snapshot.pending);
+
+  const restored = new StrafeTracker(JSON.parse(JSON.stringify(snapshot)));
+  assert.deepEqual(sample(restored, 2, "D")?.timingSpans, [
+    { kind: "underlap", startTime: tickMs, endTime: 2 * tickMs },
+  ]);
+
+  const { startTime: _startTime, ...legacyPending } = snapshot.pending;
+  const legacy = new StrafeTracker({ ...snapshot, pending: legacyPending });
+  sample(legacy, 2, "both");
+  assert.deepEqual(sample(legacy, 3, "D")?.timingSpans, [
+    { kind: "overlap", startTime: 2 * tickMs, endTime: 3 * tickMs },
+  ]);
 });
