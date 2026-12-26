@@ -1,4 +1,4 @@
-import { CSInputs, Instance, type CSPlayerPawn, type Entity } from "cs_script/point_script";
+import { Console, CSInputs, Instance, type CSPlayerPawn, type Entity } from "cs_script/point_script";
 import { MIN_ATTEMPT_SPEED } from "../core/strafeTracker";
 
 type Position = ReturnType<Entity["GetAbsOrigin"]>;
@@ -106,14 +106,27 @@ export class AnalysisTrial {
     if (elapsed <= 0) return;
     const progress = Math.min(1, trial.progress + elapsed / trial.route.duration);
     const { hide, stop } = trial.route;
-    const end = progress === 1 ? stop.position : {
+    const start = pawn.GetAbsOrigin();
+    // Once the bot settles, tracing down to the marker height can hit the floor.
+    const end = progress === 1 ? { ...stop.position, z: start.z } : {
       x: hide.position.x + (stop.position.x - hide.position.x) * progress,
       y: hide.position.y + (stop.position.y - hide.position.y) * progress,
-      z: hide.position.z,
+      z: start.z,
     };
-    const trace = Instance.TracePlayer({ player: pawn, start: pawn.GetAbsOrigin(), end });
-    trial.blocked = trace.didHit || trace.startedInSolid;
-    if (trial.blocked) return;
+    const trace = Instance.TracePlayer({ player: pawn, start, end });
+    const blocked = trace.didHit || trace.startedInSolid;
+    if (blocked && !trial.blocked) {
+      const side = trial.route === this.left ? "left" : "right";
+      const hitEntity = trace.hitEntity;
+      const hit = hitEntity?.IsValid()
+        ? `${hitEntity.GetClassName()}/${hitEntity.GetEntityName() || "unnamed"}` : "no entity reported";
+      Console.Log(`[Counter-Strafe] ANALYSIS ${side} path blocked ` +
+        `start=${formatPosition(start)} end=${formatPosition(end)} markerZ=${hide.position.z.toFixed(2)} ` +
+        `startedInSolid=${trace.startedInSolid} fraction=${trace.fraction.toFixed(3)} ` +
+        `contact=${formatPosition(trace.end)} normal=${formatPosition(trace.normal)} hit=${hit}`);
+    }
+    trial.blocked = blocked;
+    if (blocked) return;
     pawn.Move({ position: end, velocity: zeroVelocity });
     trial.progress = progress;
     if (progress === 1) {
@@ -121,4 +134,8 @@ export class AnalysisTrial {
       this.state = { kind: "ready" };
     }
   }
+}
+
+function formatPosition({ x, y, z }: Position): string {
+  return `(${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)})`;
 }

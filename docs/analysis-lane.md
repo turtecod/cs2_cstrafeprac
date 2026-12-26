@@ -33,7 +33,7 @@ Hammer 왼쪽의 **Entity Tool**(전구 아이콘)에서 `info_teleport_destinat
 ## 3. 인게임 확인
 
 1. CT로 입장해서 `!mode analysis`를 입력하거나 `!hud`의 **ANALYSIS**를 누른 뒤 메뉴를 닫습니다.
-2. `Move with A/D`가 보이면 A 또는 D로 속도를 내고, `Target moving`이 보이는 동안 출현 위치를 확인합니다. `Target path blocked`가 계속 뜨면 마커 사이의 직선과 벽 모서리 간격을 확인합니다.
+2. `Move with A/D`가 보이면 A 또는 D로 속도를 내고, `Target moving`이 보이는 동안 출현 위치를 확인합니다. `Target path blocked`가 뜨면 VConsole의 `[Counter-Strafe] ANALYSIS … path blocked` 줄에서 막힌 쪽, 이동 시작 좌표, 충돌 노멀과 감지된 엔티티를 확인할 수 있습니다. `startedInSolid=true`이면 해당 위치에서 봇이 바닥이나 클립 등과 이미 겹치는지 확인합니다.
 3. 봇이 `Target ready`에서 멈추면 카운터 스트레이프 후 쏩니다. 몸통과 머리 명중 모두 분석됩니다. 빗나가면 같은 봇에 다시 시도할 수 있습니다.
 4. 명중 후 HUD 하단에 `CAPTURED` 속도 그래프와 결과가 표시됩니다. 그래프는 최근 128틱 구간에 명중과 발사 직후 기록을 포함합니다. 다음 명중에서 새 그래프로 바뀝니다. `!speedpause`나 기본 핑 버튼으로 실시간 속도 그래프로 돌아갈 수 있습니다. 봇은 짧은 대기 후 다시 양쪽 엄폐 중 한 곳을 고릅니다.
 
