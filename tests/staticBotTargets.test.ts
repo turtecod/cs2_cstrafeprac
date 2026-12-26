@@ -77,9 +77,16 @@ class MockController {
 const namedMarkers = new Map<string, MockMarker[]>();
 const controllers: MockController[] = [];
 const convars = new Map<string, unknown>();
+const consoleMessages: string[] = [];
 let gameTime = 0;
 let movementBlocked = false;
+let blockDescendingSweep = false;
 let movementTraces = 0;
+const obstacle = {
+  IsValid: () => true,
+  GetClassName: () => "func_brush",
+  GetEntityName: () => "analysis_test_wall",
+};
 
 export const Entities = {
   FindByName: (name: string) => namedMarkers.get(name) ?? [],
@@ -94,18 +101,20 @@ export const Instance = {
   }),
   TracePlayer: ({ start, end }: Parameters<typeof ValveInstance.TracePlayer>[0]) => {
     if (end) movementTraces++;
-    const didHit = end !== undefined && movementBlocked;
+    const hitFloor = blockDescendingSweep && end !== undefined && end.z < start.z;
+    const didHit = hitFloor || (end !== undefined && movementBlocked);
     return {
       didHit,
       startedInSolid: false,
       fraction: didHit ? 0.5 : 1,
       end: didHit ? start : end ?? start,
-      normal: { x: 0, y: 0, z: 0 },
+      normal: hitFloor ? { x: 0, y: 0, z: 1 } : { x: 0, y: -1, z: 0 },
+      ...(movementBlocked ? { hitEntity: obstacle } : {}),
     };
   },
 };
 export const Console = {
-  Log() {},
+  Log(message: string) { consoleMessages.push(message); },
   SetConvar(name: string, value: unknown) { convars.set(name, value); },
 };
 export const CSDamageFlags = { PREVENT_DEATH: 1 };
@@ -134,9 +143,11 @@ const analysisRoutes = [
 function loadMap(staticMarkerCount = 20) {
   namedMarkers.clear();
   convars.clear();
+  consoleMessages.length = 0;
   controllers.length = 0;
   gameTime = 0;
   movementBlocked = false;
+  blockDescendingSweep = false;
   movementTraces = 0;
   const trainee = new MockController(false, 3);
   trainee.pawn.position = { x: -96, y: 0, z: 0 };
@@ -431,12 +442,29 @@ test("ANALYSIS waits for genuine lateral movement, exposes a stopped bot, and fi
   advance(manager, 64);
   assert.ok(movementTraces > 0);
   assert.equal(bot.moves.length, 0);
+  assert.deepEqual(bot.position, route.hide);
+  assert.equal(manager.analysisStatus, "Target path blocked");
   assert.equal(manager.isAnalysisTargetReady(bot.asPawn()), false);
+  const blockedMessages = () => consoleMessages.filter((message) =>
+    message.startsWith("[Counter-Strafe] ANALYSIS left path blocked"));
+  assert.equal(blockedMessages().length, 1);
+  const diagnostic = blockedMessages()[0];
+  assert.ok(diagnostic);
+  assert.match(diagnostic, /startedInSolid=false/);
+  assert.match(diagnostic, /fraction=0\.5/);
+  assert.match(diagnostic, /normal=/);
+  assert.match(diagnostic, /hit=.*(?:func_brush|analysis_test_wall)/);
 
   movementBlocked = false;
   for (let tick = 0; tick < 64 && bot.moves.length === 0; tick++) advance(manager, 1);
   assert.ok(bot.moves.length > 0);
   assert.equal(manager.isAnalysisTargetReady(bot.asPawn()), false);
+  const resumedPosition = bot.GetAbsOrigin();
+  movementBlocked = true;
+  advance(manager, 10);
+  assert.deepEqual(bot.position, resumedPosition);
+  assert.equal(blockedMessages().length, 2);
+  movementBlocked = false;
   advance(manager, 128);
   assert.ok(bot.moves.length > 1);
   assert.ok(bot.moves.every((position) =>
@@ -457,6 +485,34 @@ test("ANALYSIS waits for genuine lateral movement, exposes a stopped bot, and fi
   advance(manager, 128);
   assert.deepEqual(bot.position, analysisRoutes.find((candidate) => candidate !== route)?.hide);
   assert.equal(manager.isAnalysisTargetReady(bot.asPawn()), false);
+});
+
+test("ANALYSIS sweeps horizontally at the live settled height through its final step", async (t) => {
+  t.mock.method(Math, "random", () => 0.1);
+  const { trainee, targets } = loadMap();
+  controllers.push(...targets.slice(0, 1));
+  const manager = await newBotManager();
+  manager.setMode("ANALYSIS");
+  manager.resetRound();
+  advance(manager, 1);
+  const [bot] = managedPawns(manager, targets);
+  assert.ok(bot);
+  const { hide, stop } = analysisRoutes[0];
+  assert.deepEqual(bot.position, hide);
+
+  // The engine has settled the pawn slightly above the Hammer marker's Z.
+  const settledHeight = hide.z + 0.125;
+  bot.position = { ...hide, z: settledHeight };
+  blockDescendingSweep = true;
+  trainee.inputs = CSInputs.LEFT;
+  trainee.velocity = { x: 0, y: 200, z: 0 };
+  advance(manager, 128);
+
+  assert.ok(movementTraces > 0);
+  assert.equal(manager.isAnalysisTargetReady(bot.asPawn()), true);
+  assert.ok(bot.moves.every(({ z }) => z === settledHeight));
+  assert.deepEqual(bot.position, { ...stop, z: settledHeight });
+  assert.equal(consoleMessages.filter((message) => message.includes("path blocked")).length, 0);
 });
 
 test("ANALYSIS reports missing or invalid routes and keeps the bot quota at zero", async () => {
